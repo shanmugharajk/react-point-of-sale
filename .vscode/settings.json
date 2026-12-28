@@ -2,5 +2,7 @@
   "[typescript][typescriptreact][json][jsonc][yaml][markdown]": {
     "editor.defaultFormatter": "oxc.oxc-vscode",
     "editor.formatOnSave": true
-  }
+  },
+  // Open CSS files in Tailwind mode so its syntax isn't marked as an error.
+  "files.associations": { "*.css": "tailwindcss" }
 }

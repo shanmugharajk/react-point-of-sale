@@ -2,6 +2,10 @@
   "format_on_save": "on",
   "formatter": { "language_server": { "name": "oxfmt" } },
   "languages": {
+    // Tailwind's CSS checker replaces the default one, which marks Tailwind syntax as an error.
+    "CSS": {
+      "language_servers": ["tailwindcss-intellisense-css", "!vscode-css-language-server", "..."]
+    },
     // Docker Compose's checker runs on every YAML file and rejects pnpm's lockfile.
     "YAML": { "language_servers": ["!docker-compose", "..."] }
   }

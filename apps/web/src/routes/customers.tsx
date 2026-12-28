@@ -4,9 +4,11 @@ export const Route = createFileRoute("/customers")({ component: Customers });
 
 function Customers() {
   return (
-    <main>
-      <h1>Customers</h1>
-      <Link to="/">Home</Link>
+    <main className="p-8">
+      <h1 className="text-2xl font-semibold tracking-tight">Customers</h1>
+      <Link to="/" className="mt-4 inline-block text-indigo-700 hover:underline">
+        Home
+      </Link>
     </main>
   );
 }
