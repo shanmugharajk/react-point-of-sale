@@ -3,14 +3,18 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { join } from "node:path";
 
+import { createAuth } from "#auth/index.ts";
 import { openDatabase } from "#db/index.ts";
 import { env, isDevelopment } from "#env.ts";
 
-openDatabase();
+const auth = createAuth(openDatabase());
 
 const app = new Hono();
 
 app.get("/api/health", (c) => c.json({ ok: true }));
+
+// Better Auth answers sign-in, sign-out and session requests.
+app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 // Vite serves the frontend in development. Otherwise Hono serves the built app.
 if (!isDevelopment) {
