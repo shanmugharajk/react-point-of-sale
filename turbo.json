@@ -1,4 +1,9 @@
 {
   "$schema": "https://turborepo.com/schema.json",
-  "tasks": {}
+  "tasks": {
+    "dev": { "cache": false, "persistent": true },
+    "api#build": { "outputs": ["$TURBO_ROOT$/dist/server.mjs"] },
+    "web#build": { "outputs": ["$TURBO_ROOT$/dist/public/**"] },
+    "typecheck": {}
+  }
 }

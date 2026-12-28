@@ -5,4 +5,6 @@ import { defineConfig } from "vite";
 export default defineConfig({
   plugins: [tanstackRouter({ autoCodeSplitting: true }), react()],
   resolve: { tsconfigPaths: true },
+  server: { proxy: { "/api": "http://localhost:3001" } },
+  build: { outDir: "../../dist/public", emptyOutDir: true },
 });

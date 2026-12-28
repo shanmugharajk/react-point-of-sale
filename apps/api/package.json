@@ -1,0 +1,19 @@
+{
+  "name": "api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "NODE_ENV=development node --watch src/server.ts",
+    "build": "rolldown src/server.ts --platform node --format esm --file ../../dist/server.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.2.0",
+    "hono": "5.0.6"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "rolldown": "1.6.0",
+    "typescript": "7.1.2"
+  }
+}

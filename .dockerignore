@@ -1,0 +1,13 @@
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!turbo.json
+!apps/
+apps/*/*
+!apps/*/package.json
+!apps/*/tsconfig.json
+!apps/*/src/
+!apps/web/index.html
+!apps/web/public/
+!apps/web/vite.config.ts

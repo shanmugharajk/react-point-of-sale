@@ -2,9 +2,10 @@
   "name": "point-of-sale",
   "private": true,
   "scripts": {
-    "dev": "pnpm --filter web dev",
-    "build": "pnpm --filter web build",
-    "typecheck": "pnpm --filter web typecheck",
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "start": "node dist/server.mjs",
+    "typecheck": "turbo run typecheck",
     "lint": "oxlint --deny-warnings --no-error-on-unmatched-pattern",
     "format": "oxfmt --write",
     "format:check": "oxfmt --check"

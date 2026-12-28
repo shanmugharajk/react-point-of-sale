@@ -1,0 +1,7 @@
+services:
+  app:
+    build: .
+
+    # Only this machine can reach the published port.
+    ports:
+      - "127.0.0.1:3001:3001"
