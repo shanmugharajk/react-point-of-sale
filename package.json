@@ -1,0 +1,8 @@
+{
+  "name": "point-of-sale",
+  "private": true,
+  "packageManager": "pnpm@12.18.0",
+  "devDependencies": {
+    "turbo": "2.11.17"
+  }
+}
