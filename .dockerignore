@@ -8,6 +8,7 @@ apps/*/*
 !apps/*/package.json
 !apps/*/tsconfig.json
 !apps/*/src/
+!apps/api/scripts/
 !apps/web/index.html
 !apps/web/public/
 !apps/web/vite.config.ts

@@ -1,7 +1,12 @@
 services:
   app:
     build: .
+    volumes:
+      - shop-data:/app/data
 
     # Only this machine can reach the published port.
     ports:
       - "127.0.0.1:3001:3001"
+
+volumes:
+  shop-data:

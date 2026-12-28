@@ -1,6 +1,9 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "ignorePatterns": ["apps/web/src/routeTree.gen.ts"],
+  "ignorePatterns": [
+    "apps/web/src/routeTree.gen.ts",
+    "apps/api/src/db/migrations/**/snapshot.json"
+  ],
   "sortImports": {
     "groups": [
       ["builtin", "external"],

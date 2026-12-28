@@ -21,5 +21,6 @@ COPY --from=build /app/dist ./dist
 ENV NODE_ENV=production HOST=0.0.0.0
 EXPOSE 3001
 
+RUN mkdir /app/data && chown node:node /app/data
 USER node
 CMD ["node", "dist/server.mjs"]

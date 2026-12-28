@@ -4,9 +4,10 @@
     "module": "NodeNext",
     "types": ["node"],
     "strict": true,
+    "skipLibCheck": true,
     "noEmit": true,
     "erasableSyntaxOnly": true,
     "rewriteRelativeImportExtensions": true
   },
-  "include": ["src"]
+  "include": ["src", "scripts", "drizzle.config.ts"]
 }
