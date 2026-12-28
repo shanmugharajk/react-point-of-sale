@@ -2,6 +2,9 @@
   "name": "point-of-sale",
   "private": true,
   "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "typecheck": "pnpm --filter web typecheck",
     "lint": "oxlint --deny-warnings --no-error-on-unmatched-pattern",
     "format": "oxfmt --write",
     "format:check": "oxfmt --check"
