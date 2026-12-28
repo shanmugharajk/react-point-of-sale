@@ -1,0 +1,6 @@
+{
+  "[typescript][typescriptreact][json][jsonc][yaml][markdown]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode",
+    "editor.formatOnSave": true
+  }
+}
