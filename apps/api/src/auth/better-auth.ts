@@ -5,11 +5,12 @@ import { adminAc, userAc } from "better-auth/plugins/admin/access";
 
 import type { openDatabase } from "#db/index.ts";
 import * as schema from "#db/schemas/index.ts";
+import { env } from "#env.ts";
 
 export function createAuth(db: ReturnType<typeof openDatabase>) {
   return betterAuth({
-    // The address people open in the browser. Sign-in requests from other sites are refused.
-    baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:5173",
+    baseURL: env.BETTER_AUTH_URL,
+    secret: env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(db, { provider: "sqlite", schema }),
     emailAndPassword: { enabled: true, disableSignUp: true },
     plugins: [admin({ defaultRole: "employee", roles: { admin: adminAc, employee: userAc } })],

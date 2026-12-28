@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { join } from "node:path";
 
 import { openDatabase } from "#db/index.ts";
+import { env, isDevelopment } from "#env.ts";
 
 openDatabase();
 
@@ -12,7 +13,7 @@ const app = new Hono();
 app.get("/api/health", (c) => c.json({ ok: true }));
 
 // Vite serves the frontend in development. Otherwise Hono serves the built app.
-if (process.env.NODE_ENV !== "development") {
+if (!isDevelopment) {
   const webRoot = join(import.meta.dirname, "public");
   const serveIndex = serveStatic({ root: webRoot, path: "index.html" });
 
@@ -32,9 +33,6 @@ if (process.env.NODE_ENV !== "development") {
   });
 }
 
-const hostname = process.env.HOST ?? "localhost";
-const port = Number(process.env.PORT ?? 3001);
-
-serve({ fetch: app.fetch, hostname, port }, () => {
-  console.log(`Point of Sale API listening at http://${hostname}:${port}`);
+serve({ fetch: app.fetch, hostname: env.HOST, port: env.PORT }, () => {
+  console.log(`Point of Sale API listening at http://${env.HOST}:${env.PORT}`);
 });
