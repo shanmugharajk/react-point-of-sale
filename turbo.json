@@ -2,8 +2,9 @@
   "$schema": "https://turborepo.com/schema.json",
   "tasks": {
     "dev": { "passThroughEnv": ["DATABASE_PATH"], "cache": false, "persistent": true },
-    "api#build": { "outputs": ["$TURBO_ROOT$/dist/server.mjs", "$TURBO_ROOT$/dist/migrations/**"] },
+    "api#build": { "outputs": ["$TURBO_ROOT$/dist/*.mjs", "$TURBO_ROOT$/dist/migrations/**"] },
     "web#build": { "outputs": ["$TURBO_ROOT$/dist/public/**"] },
+    "test": {},
     "typecheck": {}
   }
 }

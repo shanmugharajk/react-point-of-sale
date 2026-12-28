@@ -3,9 +3,9 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { join } from "node:path";
 
-import { openDatabase } from "#db";
+import { openDatabase } from "#db/index.ts";
 
-openDatabase(process.env.DATABASE_PATH ?? "data/pos.sqlite");
+openDatabase();
 
 const app = new Hono();
 

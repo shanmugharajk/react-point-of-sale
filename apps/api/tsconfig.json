@@ -7,7 +7,7 @@
     "skipLibCheck": true,
     "noEmit": true,
     "erasableSyntaxOnly": true,
-    "rewriteRelativeImportExtensions": true
+    "allowImportingTsExtensions": true
   },
   "include": ["src", "scripts", "drizzle.config.ts"]
 }

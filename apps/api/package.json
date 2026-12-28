@@ -3,18 +3,18 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#db": "./src/db/database.ts",
-    "#schemas": "./src/db/schemas/index.ts"
+    "#*": "./src/*"
   },
   "scripts": {
     "dev": "cd ../.. && NODE_ENV=development node --watch apps/api/src/server.ts",
     "build": "node scripts/build.ts",
     "db:generate": "drizzle-kit generate",
-    "test": "node --test src/db/database.test.ts",
+    "test": "node --test",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@hono/node-server": "2.2.0",
+    "better-auth": "1.7.32",
     "drizzle-orm": "1.0.0-rc.6",
     "hono": "5.0.6"
   },

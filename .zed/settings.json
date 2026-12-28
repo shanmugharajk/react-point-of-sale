@@ -1,4 +1,8 @@
 {
   "format_on_save": "on",
-  "formatter": { "language_server": { "name": "oxfmt" } }
+  "formatter": { "language_server": { "name": "oxfmt" } },
+  "languages": {
+    // Docker Compose's checker runs on every YAML file and rejects pnpm's lockfile.
+    "YAML": { "language_servers": ["!docker-compose", "..."] }
+  }
 }

@@ -4,7 +4,7 @@ import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-export function openDatabase(databasePath: string) {
+export function openDatabase(databasePath = process.env.DATABASE_PATH ?? "data/pos.sqlite") {
   mkdirSync(dirname(databasePath), { recursive: true });
 
   const sqlite = new DatabaseSync(databasePath, { enableForeignKeyConstraints: true });
