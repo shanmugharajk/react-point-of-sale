@@ -4,8 +4,9 @@ import { hashPassword } from "better-auth/crypto";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 
-import type { Database } from "#db/index.ts";
-import { account, auditLog, user } from "#db/schemas/index.ts";
+import type { Database } from "#db/database.ts";
+import { account, user } from "#db/schemas/accounts.ts";
+import { auditLog } from "#db/schemas/audit-log.ts";
 
 type NewUser = { name: string; email: string; password: string; role: Role };
 

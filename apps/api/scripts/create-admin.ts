@@ -2,8 +2,8 @@ import { newUserSchema } from "@point-of-sale/schemas/users";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 
-import { openDatabase } from "#db/index.ts";
-import { addUser } from "#users/index.ts";
+import { openDatabase } from "#db/database.ts";
+import { addUser } from "#users/add-user.ts";
 
 // Hides the password while it is typed.
 let hideTyping = false;

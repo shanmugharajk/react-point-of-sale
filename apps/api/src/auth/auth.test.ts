@@ -5,9 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { openDatabase } from "#db/index.ts";
-import { account, session, user } from "#db/schemas/index.ts";
-import { addUser } from "#users/index.ts";
+import { openDatabase } from "#db/database.ts";
+import { account, session, user } from "#db/schemas/accounts.ts";
+import { addUser } from "#users/add-user.ts";
 
 import { createAuth } from "./better-auth.ts";
 

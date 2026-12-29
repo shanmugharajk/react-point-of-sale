@@ -5,11 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { createAuth } from "#auth/index.ts";
-import { openDatabase } from "#db/index.ts";
-import type { Database } from "#db/index.ts";
-import { account, auditLog, user } from "#db/schemas/index.ts";
-import { appRouter, createContext } from "#trpc/index.ts";
+import { createAuth } from "#auth/better-auth.ts";
+import { openDatabase } from "#db/database.ts";
+import type { Database } from "#db/database.ts";
+import { account, user } from "#db/schemas/accounts.ts";
+import { auditLog } from "#db/schemas/audit-log.ts";
+import { appRouter } from "#trpc/router.ts";
+import { createContext } from "#trpc/trpc.ts";
 
 import { addUser } from "./add-user.ts";
 

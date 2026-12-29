@@ -6,7 +6,7 @@
     "#*": "./src/*"
   },
   "exports": {
-    "./trpc": "./src/trpc/index.ts"
+    "./trpc": "./src/trpc/router.ts"
   },
   "scripts": {
     "dev": "cd ../.. && NODE_ENV=development node --watch apps/api/src/server.ts",

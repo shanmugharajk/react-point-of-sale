@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { user } from "#db/schemas/index.ts";
+import { user } from "#db/schemas/accounts.ts";
 
 import { openDatabase } from "./database.ts";
 

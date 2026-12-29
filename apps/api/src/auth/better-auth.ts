@@ -6,8 +6,8 @@ import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import { admin } from "better-auth/plugins";
 import { adminAc, userAc } from "better-auth/plugins/admin/access";
 
-import type { Database } from "#db/index.ts";
-import * as schema from "#db/schemas/index.ts";
+import type { Database } from "#db/database.ts";
+import * as schema from "#db/schemas/accounts.ts";
 import { env } from "#env.ts";
 
 // Resetting a password also signs that person out everywhere. Better Auth would leave them signed in.

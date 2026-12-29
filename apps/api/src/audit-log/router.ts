@@ -1,6 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 
-import { auditLog, user } from "#db/schemas/index.ts";
+import { user } from "#db/schemas/accounts.ts";
+import { auditLog } from "#db/schemas/audit-log.ts";
 import { adminProcedure, router } from "#trpc/trpc.ts";
 
 export const auditLogRouter = router({

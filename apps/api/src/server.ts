@@ -4,10 +4,11 @@ import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { Hono } from "hono";
 import { join } from "node:path";
 
-import { createAuth } from "#auth/index.ts";
-import { openDatabase } from "#db/index.ts";
+import { createAuth } from "#auth/better-auth.ts";
+import { openDatabase } from "#db/database.ts";
 import { env, isDevelopment } from "#env.ts";
-import { appRouter, createContext } from "#trpc/index.ts";
+import { appRouter } from "#trpc/router.ts";
+import { createContext } from "#trpc/trpc.ts";
 
 const db = openDatabase();
 const auth = createAuth(db);

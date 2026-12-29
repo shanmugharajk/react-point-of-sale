@@ -1,8 +1,8 @@
 import { roleSchema } from "@point-of-sale/schemas/users";
 import { initTRPC, TRPCError } from "@trpc/server";
 
-import type { createAuth } from "#auth/index.ts";
-import type { Database } from "#db/index.ts";
+import type { createAuth } from "#auth/better-auth.ts";
+import type { Database } from "#db/database.ts";
 import { isDevelopment } from "#env.ts";
 
 // Reads who is signed in, once per request.
