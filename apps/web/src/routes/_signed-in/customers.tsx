@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/customers")({ component: Customers });
+export const Route = createFileRoute("/_signed-in/customers")({ component: Customers });
 
 function Customers() {
   return (
