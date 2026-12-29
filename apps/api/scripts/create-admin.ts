@@ -1,8 +1,9 @@
+import { newUserSchema } from "@point-of-sale/schemas/users";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 
-import { createAdmin, createAuth } from "#auth/index.ts";
 import { openDatabase } from "#db/index.ts";
+import { addUser } from "#users/index.ts";
 
 // Hides the password while it is typed.
 let hideTyping = false;
@@ -35,8 +36,14 @@ try {
     throw new Error("Passwords do not match.");
   }
 
-  await createAdmin(createAuth(openDatabase()), { name, email, password });
-  console.log(`Admin ${email} created.`);
+  const newAdmin = newUserSchema.safeParse({ name, email, password });
+
+  if (!newAdmin.success) {
+    throw new Error(newAdmin.error.issues[0]?.message);
+  }
+
+  await addUser(openDatabase(), { ...newAdmin.data, role: "admin" }, null);
+  console.log(`Admin ${newAdmin.data.email} created.`);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;

@@ -1,13 +1,16 @@
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
+import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { Hono } from "hono";
 import { join } from "node:path";
 
 import { createAuth } from "#auth/index.ts";
 import { openDatabase } from "#db/index.ts";
 import { env, isDevelopment } from "#env.ts";
+import { appRouter, createContext } from "#trpc/index.ts";
 
-const auth = createAuth(openDatabase());
+const db = openDatabase();
+const auth = createAuth(db);
 
 const app = new Hono();
 
@@ -15,6 +18,16 @@ app.get("/api/health", (c) => c.json({ ok: true }));
 
 // Better Auth answers sign-in, sign-out and session requests.
 app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+
+// tRPC answers the shop's own requests, like adding an employee.
+app.all("/api/trpc/*", (c) =>
+  fetchRequestHandler({
+    endpoint: "/api/trpc",
+    req: c.req.raw,
+    router: appRouter,
+    createContext: () => createContext(db, auth, c.req.raw.headers),
+  }),
+);
 
 // Vite serves the frontend in development. Otherwise Hono serves the built app.
 if (!isDevelopment) {

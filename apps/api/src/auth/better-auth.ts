@@ -1,26 +1,14 @@
-import { minPasswordLength, newUserSchema } from "@point-of-sale/schemas/users";
+import { minPasswordLength } from "@point-of-sale/schemas/users";
+import type { Role } from "@point-of-sale/schemas/users";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
+import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import { admin } from "better-auth/plugins";
 import { adminAc, userAc } from "better-auth/plugins/admin/access";
 
-import type { openDatabase } from "#db/index.ts";
+import type { Database } from "#db/index.ts";
 import * as schema from "#db/schemas/index.ts";
 import { env } from "#env.ts";
-
-// Better Auth accepts blank names and short passwords for new users, so refuse them first.
-const checkNewUser = createAuthMiddleware(async (ctx) => {
-  if (ctx.path !== "/admin/create-user") return;
-
-  const newUser = newUserSchema.safeParse(ctx.body);
-
-  if (!newUser.success) {
-    throw new APIError("BAD_REQUEST", { message: newUser.error.issues[0]?.message });
-  }
-
-  return { context: { body: newUser.data } };
-});
 
 // Resetting a password also signs that person out everywhere. Better Auth would leave them signed in.
 const signOutAfterPasswordReset = createAuthMiddleware(async (ctx) => {
@@ -30,13 +18,30 @@ const signOutAfterPasswordReset = createAuthMiddleware(async (ctx) => {
   await ctx.context.internalAdapter.deleteUserSessions(ctx.body.userId);
 });
 
-export function createAuth(db: ReturnType<typeof openDatabase>) {
+export function createAuth(db: Database) {
   return betterAuth({
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(db, { provider: "sqlite", schema }),
+
+    // These change staff access without writing to the audit log. Add users with addUser instead.
+    disabledPaths: [
+      "/admin/create-user",
+      "/admin/update-user",
+      "/admin/set-role",
+      "/admin/ban-user",
+      "/admin/unban-user",
+      "/admin/remove-user",
+      "/admin/impersonate-user",
+    ],
+
     emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength },
-    hooks: { before: checkNewUser, after: signOutAfterPasswordReset },
-    plugins: [admin({ defaultRole: "employee", roles: { admin: adminAc, employee: userAc } })],
+    hooks: { after: signOutAfterPasswordReset },
+    plugins: [
+      admin({
+        defaultRole: "employee" satisfies Role,
+        roles: { admin: adminAc, employee: userAc },
+      }),
+    ],
   });
 }

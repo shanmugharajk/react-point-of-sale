@@ -1,8 +1,8 @@
+import { roleSchema } from "@point-of-sale/schemas/users";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { authClient } from "@/auth";
 import { AddEmployeeDialog } from "@/components/add-employee-dialog";
-import { AdminOnly } from "@/components/admin-only";
 import { ResetPasswordDialog } from "@/components/reset-password-dialog";
 import {
   Table,
@@ -13,24 +13,20 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-export const Route = createFileRoute("/_signed-in/users")({
-  // Employees get no list. The API refuses them too.
-  loader: async ({ context }) => {
-    if (context.user.role !== "admin") return null;
-
+export const Route = createFileRoute("/_signed-in/_admin/users")({
+  loader: async () => {
     const { data, error } = await authClient.admin.listUsers({ query: { sortBy: "name" } });
 
     if (error) throw new Error("Could not load users", { cause: error });
 
-    return data.users;
+    // Better Auth allows any text as a role, so check each is one of ours.
+    return data.users.map((user) => ({ ...user, role: roleSchema.parse(user.role) }));
   },
   component: Users,
 });
 
 function Users() {
   const users = Route.useLoaderData();
-
-  if (!users) return <AdminOnly />;
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-8">

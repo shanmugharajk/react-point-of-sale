@@ -12,8 +12,10 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as SignedInRouteImport } from './routes/_signed-in'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SignedInIndexRouteImport } from './routes/_signed-in/index'
+import { Route as SignedInAdminRouteImport } from './routes/_signed-in/_admin'
 import { Route as SignedInCustomersRouteImport } from './routes/_signed-in/customers'
-import { Route as SignedInUsersRouteImport } from './routes/_signed-in/users'
+import { Route as SignedInAdminActivityRouteImport } from './routes/_signed-in/_admin/activity'
+import { Route as SignedInAdminUsersRouteImport } from './routes/_signed-in/_admin/users'
 
 const SignedInRoute = SignedInRouteImport.update({
   id: '/_signed-in',
@@ -29,49 +31,64 @@ const SignedInIndexRoute = SignedInIndexRouteImport.update({
   path: '/',
   getParentRoute: () => SignedInRoute,
 } as any)
+const SignedInAdminRoute = SignedInAdminRouteImport.update({
+  id: '/_admin',
+  getParentRoute: () => SignedInRoute,
+} as any)
 const SignedInCustomersRoute = SignedInCustomersRouteImport.update({
   id: '/customers',
   path: '/customers',
   getParentRoute: () => SignedInRoute,
 } as any)
-const SignedInUsersRoute = SignedInUsersRouteImport.update({
+const SignedInAdminActivityRoute = SignedInAdminActivityRouteImport.update({
+  id: '/activity',
+  path: '/activity',
+  getParentRoute: () => SignedInAdminRoute,
+} as any)
+const SignedInAdminUsersRoute = SignedInAdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
-  getParentRoute: () => SignedInRoute,
+  getParentRoute: () => SignedInAdminRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof SignedInIndexRoute
   '/login': typeof LoginRoute
   '/customers': typeof SignedInCustomersRoute
-  '/users': typeof SignedInUsersRoute
+  '/activity': typeof SignedInAdminActivityRoute
+  '/users': typeof SignedInAdminUsersRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
-  '/customers': typeof SignedInCustomersRoute
-  '/users': typeof SignedInUsersRoute
   '/': typeof SignedInIndexRoute
+  '/customers': typeof SignedInCustomersRoute
+  '/activity': typeof SignedInAdminActivityRoute
+  '/users': typeof SignedInAdminUsersRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_signed-in': typeof SignedInRouteWithChildren
   '/login': typeof LoginRoute
+  '/_signed-in/_admin': typeof SignedInAdminRouteWithChildren
   '/_signed-in/customers': typeof SignedInCustomersRoute
-  '/_signed-in/users': typeof SignedInUsersRoute
   '/_signed-in/': typeof SignedInIndexRoute
+  '/_signed-in/_admin/activity': typeof SignedInAdminActivityRoute
+  '/_signed-in/_admin/users': typeof SignedInAdminUsersRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/customers' | '/users'
+  fullPaths: '/' | '/login' | '/customers' | '/activity' | '/users'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/customers' | '/users' | '/'
+  to: '/login' | '/' | '/customers' | '/activity' | '/users'
   id:
     | '__root__'
     | '/_signed-in'
     | '/login'
+    | '/_signed-in/_admin'
     | '/_signed-in/customers'
-    | '/_signed-in/users'
     | '/_signed-in/'
+    | '/_signed-in/_admin/activity'
+    | '/_signed-in/_admin/users'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -102,6 +119,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInIndexRouteImport
       parentRoute: typeof SignedInRoute
     }
+    '/_signed-in/_admin': {
+      id: '/_signed-in/_admin'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof SignedInAdminRouteImport
+      parentRoute: typeof SignedInRoute
+    }
     '/_signed-in/customers': {
       id: '/_signed-in/customers'
       path: '/customers'
@@ -109,25 +133,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInCustomersRouteImport
       parentRoute: typeof SignedInRoute
     }
-    '/_signed-in/users': {
-      id: '/_signed-in/users'
+    '/_signed-in/_admin/activity': {
+      id: '/_signed-in/_admin/activity'
+      path: '/activity'
+      fullPath: '/activity'
+      preLoaderRoute: typeof SignedInAdminActivityRouteImport
+      parentRoute: typeof SignedInAdminRoute
+    }
+    '/_signed-in/_admin/users': {
+      id: '/_signed-in/_admin/users'
       path: '/users'
       fullPath: '/users'
-      preLoaderRoute: typeof SignedInUsersRouteImport
-      parentRoute: typeof SignedInRoute
+      preLoaderRoute: typeof SignedInAdminUsersRouteImport
+      parentRoute: typeof SignedInAdminRoute
     }
   }
 }
 
+interface SignedInAdminRouteChildren {
+  SignedInAdminActivityRoute: typeof SignedInAdminActivityRoute
+  SignedInAdminUsersRoute: typeof SignedInAdminUsersRoute
+}
+
+const SignedInAdminRouteChildren: SignedInAdminRouteChildren = {
+  SignedInAdminActivityRoute: SignedInAdminActivityRoute,
+  SignedInAdminUsersRoute: SignedInAdminUsersRoute,
+}
+
+const SignedInAdminRouteWithChildren = SignedInAdminRoute._addFileChildren(
+  SignedInAdminRouteChildren,
+)
+
 interface SignedInRouteChildren {
+  SignedInAdminRoute: typeof SignedInAdminRouteWithChildren
   SignedInCustomersRoute: typeof SignedInCustomersRoute
-  SignedInUsersRoute: typeof SignedInUsersRoute
   SignedInIndexRoute: typeof SignedInIndexRoute
 }
 
 const SignedInRouteChildren: SignedInRouteChildren = {
+  SignedInAdminRoute: SignedInAdminRouteWithChildren,
   SignedInCustomersRoute: SignedInCustomersRoute,
-  SignedInUsersRoute: SignedInUsersRoute,
   SignedInIndexRoute: SignedInIndexRoute,
 }
 

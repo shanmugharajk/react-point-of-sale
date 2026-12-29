@@ -1,10 +1,10 @@
 import { newUserSchema } from "@point-of-sale/schemas/users";
 import { revalidateLogic } from "@tanstack/react-form";
 import { useRouter } from "@tanstack/react-router";
+import { safe } from "@trpc/client";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { authClient } from "@/auth";
 import { SubmitError } from "@/components/form/submit-error";
 import { useAppForm } from "@/components/form/use-app-form";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
+import { trpc } from "@/trpc";
 
 export function AddEmployeeDialog() {
   const [isOpen, setIsOpen] = useState(false);
@@ -50,11 +51,9 @@ function AddEmployeeForm({ onAdded }: { onAdded: () => void }) {
       onDynamic: newUserSchema,
       // Adds the employee. A returned message shows on the form and keeps the dialog open.
       onSubmitAsync: async ({ value }) => {
-        const { error } = await authClient.admin.createUser(value);
+        const [, error] = await safe(trpc.users.addEmployee.mutate(value));
 
-        if (error?.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL") {
-          return "Someone already uses this email.";
-        }
+        if (error?.data?.code === "CONFLICT") return error.message;
         if (error) return "Couldn't add the employee. Try again.";
       },
     },

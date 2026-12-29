@@ -3,11 +3,14 @@
   "tasks": {
     "dev": { "passThroughEnv": ["DATABASE_PATH"], "cache": false, "persistent": true },
     "build": {},
-    "api#build": {
+    "@point-of-sale/api#build": {
       "dependsOn": ["^build"],
       "outputs": ["$TURBO_ROOT$/dist/*.mjs", "$TURBO_ROOT$/dist/migrations/**"]
     },
-    "web#build": { "dependsOn": ["^build"], "outputs": ["$TURBO_ROOT$/dist/public/**"] },
+    "@point-of-sale/web#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["$TURBO_ROOT$/dist/public/**"]
+    },
     "test": { "dependsOn": ["^test"] },
     "typecheck": { "dependsOn": ["^typecheck"] }
   }

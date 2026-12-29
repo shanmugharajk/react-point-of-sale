@@ -2,7 +2,19 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "ignorePatterns": ["apps/web/src/routeTree.gen.ts"],
   "rules": {
-    "no-restricted-imports": ["error", { "patterns": ["../**", "./*/**"] }],
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          { "group": ["../**", "./*/**"] },
+          {
+            "regex": "^@point-of-sale/api(/|$)",
+            "allowTypeImports": true,
+            "message": "Import only types from the API, so server code stays out of the browser."
+          }
+        ]
+      }
+    ],
     "typescript/ban-ts-comment": "error",
     "typescript/consistent-type-assertions": ["error", { "assertionStyle": "never" }],
     "typescript/no-explicit-any": "error",

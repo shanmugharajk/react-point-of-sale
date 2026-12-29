@@ -6,7 +6,7 @@
     "build": "turbo run build",
     "start": "node dist/server.mjs",
     "test": "turbo run test",
-    "db:generate": "pnpm --filter api db:generate",
+    "db:generate": "pnpm --filter @point-of-sale/api db:generate",
     "create-admin": "NODE_ENV=development node apps/api/scripts/create-admin.ts",
     "typecheck": "turbo run typecheck",
     "lint": "oxlint --deny-warnings --no-error-on-unmatched-pattern",

@@ -1,9 +1,12 @@
 {
-  "name": "api",
+  "name": "@point-of-sale/api",
   "private": true,
   "type": "module",
   "imports": {
     "#*": "./src/*"
+  },
+  "exports": {
+    "./trpc": "./src/trpc/index.ts"
   },
   "scripts": {
     "dev": "cd ../.. && NODE_ENV=development node --watch apps/api/src/server.ts",
@@ -15,6 +18,7 @@
   "dependencies": {
     "@hono/node-server": "2.2.0",
     "@point-of-sale/schemas": "workspace:*",
+    "@trpc/server": "11.37.2",
     "better-auth": "1.7.32",
     "drizzle-orm": "1.0.0-rc.6",
     "hono": "5.0.6",

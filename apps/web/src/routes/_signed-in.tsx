@@ -1,3 +1,4 @@
+import { roleSchema } from "@point-of-sale/schemas/users";
 import { createFileRoute, Outlet, redirect, useRouter } from "@tanstack/react-router";
 
 import { authClient } from "@/auth";
@@ -13,7 +14,8 @@ export const Route = createFileRoute("/_signed-in")({
     if (error) throw new Error("Could not check who is signed in", { cause: error });
     if (!session) throw redirect({ to: "/login" });
 
-    return { user: session.user };
+    // Better Auth allows any text as a role, so check it's one of ours.
+    return { user: { ...session.user, role: roleSchema.parse(session.user.role) } };
   },
   component: SignedInLayout,
   errorComponent: ServerUnreachable,

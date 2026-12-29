@@ -1,7 +1,10 @@
 {
-  "name": "web",
+  "name": "@point-of-sale/web",
   "private": true,
   "type": "module",
+  "imports": {
+    "#vite-plugins/*": "./vite-plugins/*.ts"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -13,6 +16,8 @@
     "@point-of-sale/schemas": "workspace:*",
     "@tanstack/react-form": "1.33.6",
     "@tanstack/react-router": "1.172.1",
+    "@trpc/client": "11.37.2",
+    "@trpc/server": "11.37.2",
     "better-auth": "1.7.32",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
@@ -23,6 +28,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@point-of-sale/api": "workspace:*",
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/router-plugin": "1.170.3",
     "@types/react": "19.3.4",

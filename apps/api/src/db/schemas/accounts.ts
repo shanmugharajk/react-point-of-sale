@@ -1,3 +1,4 @@
+import { roles } from "@point-of-sale/schemas/users";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 // Better Auth reads and writes these tables, so their field names must match what it expects.
@@ -8,7 +9,7 @@ export const user = sqliteTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
   image: text("image"),
-  role: text("role", { enum: ["admin", "employee"] }).notNull(),
+  role: text("role", { enum: roles }).notNull(),
   banned: integer("banned", { mode: "boolean" }).default(false),
   banReason: text("ban_reason"),
   banExpires: integer("ban_expires", { mode: "timestamp_ms" }),

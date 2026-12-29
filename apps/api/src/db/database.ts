@@ -17,3 +17,5 @@ export function openDatabase(databasePath = env.DATABASE_PATH) {
 
   return db;
 }
+
+export type Database = ReturnType<typeof openDatabase>;
