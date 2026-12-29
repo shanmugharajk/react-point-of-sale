@@ -6,6 +6,13 @@
     <link rel="icon" href="/store.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/styles.css" />
     <title>Point of Sale</title>
+    <script>
+      // Picks the theme before anything shows, so dark never starts with a white flash.
+      const systemTheme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      const theme = localStorage.getItem("theme") ?? systemTheme;
+
+      document.documentElement.classList.toggle("dark", theme === "dark");
+    </script>
   </head>
   <body>
     <div id="root"></div>

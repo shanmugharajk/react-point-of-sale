@@ -1,7 +1,14 @@
-import { useForm } from "@tanstack/react-form";
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { CircleAlert, Store } from "lucide-react";
+import { z } from "zod";
 
-import { authClient } from "@/auth.ts";
+import { authClient } from "@/auth";
+import { useAppForm } from "@/components/form/use-app-form";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { FieldGroup } from "@/components/ui/field";
 
 export const Route = createFileRoute("/login")({
   beforeLoad: async () => {
@@ -12,12 +19,16 @@ export const Route = createFileRoute("/login")({
   component: Login,
 });
 
-const inputStyle =
-  "mt-2 block w-full rounded-md border border-gray-300 px-3 py-1.5 outline-indigo-600 focus:outline-2";
+const loginSchema = z.object({
+  email: z.email({
+    error: ({ input }) =>
+      input === "" ? "Enter your email." : "Enter a full email, like name@shop.com.",
+  }),
+  password: z.string().min(1, "Enter your password."),
+});
 
 function signInErrorMessage(status: number) {
-  // 400 is an incomplete email such as owner@shop. 401 is a wrong email or password.
-  if (status === 400 || status === 401) return "Wrong email or password.";
+  if (status === 401) return "Wrong email or password.";
   if (status === 429) return "Too many tries. Wait 10 seconds, then try again.";
 
   return "Can't reach the server. Try again.";
@@ -26,9 +37,10 @@ function signInErrorMessage(status: number) {
 function Login() {
   const navigate = Route.useNavigate();
 
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: { email: "", password: "" },
     validators: {
+      onSubmit: loginSchema,
       // Signs in. A returned message shows on the form and keeps the person on this page.
       onSubmitAsync: async ({ value }) => {
         const { error } = await authClient.signIn.email(value);
@@ -40,77 +52,65 @@ function Login() {
   });
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-100 p-4">
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void form.handleSubmit();
-        }}
-        className="w-full max-w-sm space-y-5 rounded-xl border border-gray-200 bg-white p-6"
-      >
-        <h1 className="text-2xl font-semibold tracking-tight">Point of Sale</h1>
+    <main className="relative flex min-h-screen items-center justify-center bg-muted/40 p-4 dark:bg-background">
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
 
-        <form.Field name="email">
-          {(field) => (
-            <label className="block text-sm font-medium">
-              Email
-              <input
-                type="email"
-                autoComplete="username"
-                required
-                name={field.name}
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-                className={inputStyle}
-              />
-            </label>
-          )}
-        </form.Field>
+      <Card className="w-full max-w-sm [--card-spacing:--spacing(8)]">
+        <CardHeader className="justify-items-center gap-3">
+          <div className="flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <Store className="size-5" />
+          </div>
+          <h1 className="text-xl font-semibold tracking-tight">Point of Sale</h1>
+        </CardHeader>
 
-        <form.Field name="password">
-          {(field) => (
-            <label className="block text-sm font-medium">
-              Password
-              <input
-                type="password"
-                autoComplete="current-password"
-                required
-                name={field.name}
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-                className={inputStyle}
-              />
-            </label>
-          )}
-        </form.Field>
+        <CardContent>
+          <form
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              void form.handleSubmit();
+            }}
+          >
+            <FieldGroup className="**:data-[slot=input]:h-9">
+              <form.AppField name="email">
+                {(field) => <field.TextField label="Email" type="email" autoComplete="username" />}
+              </form.AppField>
 
-        <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
-          {(signInError) =>
-            signInError && (
-              <p
-                role="alert"
-                className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700"
-              >
-                {signInError}
-              </p>
-            )
-          }
-        </form.Subscribe>
+              <form.AppField name="password">
+                {(field) => (
+                  <field.TextField
+                    label="Password"
+                    type="password"
+                    autoComplete="current-password"
+                  />
+                )}
+              </form.AppField>
 
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => (
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
-            >
-              Sign in
-            </button>
-          )}
-        </form.Subscribe>
-      </form>
+              <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
+                {(submitError) =>
+                  // Text is a failed sign-in. Field errors come as an object and show under each field.
+                  typeof submitError === "string" && (
+                    <Alert variant="destructive">
+                      <CircleAlert />
+                      <AlertTitle>{submitError}</AlertTitle>
+                    </Alert>
+                  )
+                }
+              </form.Subscribe>
+
+              <form.Subscribe selector={(state) => state.isSubmitting}>
+                {(isSubmitting) => (
+                  <Button type="submit" size="lg" disabled={isSubmitting} className="mt-2">
+                    Sign in
+                  </Button>
+                )}
+              </form.Subscribe>
+            </FieldGroup>
+          </form>
+        </CardContent>
+      </Card>
     </main>
   );
 }

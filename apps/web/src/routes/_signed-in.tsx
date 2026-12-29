@@ -1,6 +1,8 @@
 import { createFileRoute, Outlet, redirect, useRouter } from "@tanstack/react-router";
 
-import { authClient } from "@/auth.ts";
+import { authClient } from "@/auth";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Button } from "@/components/ui/button";
 
 // Every page in the _signed-in folder opens only for signed-in staff.
 export const Route = createFileRoute("/_signed-in")({
@@ -26,15 +28,14 @@ function SignedInLayout() {
 
   return (
     <>
-      <header className="flex items-center justify-between border-b border-gray-200 px-8 py-3">
+      <header className="flex items-center justify-between border-b px-8 py-3">
         <span className="font-semibold">Point of Sale</span>
-        <button
-          type="button"
-          onClick={signOut}
-          className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium hover:bg-gray-50"
-        >
-          Sign out
-        </button>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Button variant="outline" onClick={signOut}>
+            Sign out
+          </Button>
+        </div>
       </header>
       <Outlet />
     </>
@@ -47,13 +48,9 @@ function ServerUnreachable() {
   return (
     <main className="p-8">
       <p role="alert">Can't reach the server.</p>
-      <button
-        type="button"
-        onClick={() => router.invalidate()}
-        className="mt-4 rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium hover:bg-gray-50"
-      >
+      <Button variant="outline" onClick={() => router.invalidate()} className="mt-4">
         Try again
-      </button>
+      </Button>
     </main>
   );
 }

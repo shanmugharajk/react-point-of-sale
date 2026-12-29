@@ -6,7 +6,7 @@ function Customers() {
   return (
     <main className="p-8">
       <h1 className="text-2xl font-semibold tracking-tight">Customers</h1>
-      <Link to="/" className="mt-4 inline-block text-indigo-700 hover:underline">
+      <Link to="/" className="mt-4 inline-block text-link hover:underline">
         Home
       </Link>
     </main>

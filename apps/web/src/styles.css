@@ -1,1 +1,101 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: "Geist Variable", sans-serif;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-link: var(--link);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  color-scheme: light;
+
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.21 0.006 286);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.006 286);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.006 286);
+  --primary: oklch(0.51 0.19 270);
+  --link: oklch(0.51 0.19 270);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.965 0.003 286);
+  --secondary-foreground: oklch(0.21 0.006 286);
+  --muted: oklch(0.965 0.003 286);
+  --muted-foreground: oklch(0.52 0.014 286);
+  --accent: oklch(0.955 0.005 286);
+  --accent-foreground: oklch(0.21 0.006 286);
+  --destructive: oklch(0.56 0.22 25);
+  --border: oklch(0.915 0.004 286);
+  --input: oklch(0.89 0.005 286);
+  --ring: oklch(0.708 0 0);
+  /* Every corner in the app is sized from this one value. */
+  --radius: 0.25rem;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: oklch(0.175 0.005 286);
+  --foreground: oklch(0.96 0.003 286);
+  --card: oklch(0.2 0.006 286);
+  --card-foreground: oklch(0.96 0.003 286);
+  --popover: oklch(0.215 0.006 286);
+  --popover-foreground: oklch(0.96 0.003 286);
+  /* White button text needs a deep indigo. Links on a dark page need a lighter one. */
+  --primary: oklch(0.55 0.19 271);
+  --link: oklch(0.62 0.17 272);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.25 0.007 286);
+  --secondary-foreground: oklch(0.96 0.003 286);
+  --muted: oklch(0.24 0.007 286);
+  --muted-foreground: oklch(0.69 0.012 286);
+  --accent: oklch(0.255 0.008 286);
+  --accent-foreground: oklch(0.96 0.003 286);
+  --destructive: oklch(0.68 0.19 22);
+  --border: oklch(1 0 0 / 0.08);
+  --input: oklch(1 0 0 / 0.13);
+  --ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  /* Thin, crisp text on macOS, and digits of equal width so money lines up. */
+  body {
+    @apply bg-background text-foreground tabular-nums antialiased;
+  }
+  html {
+    @apply font-sans;
+  }
+}
