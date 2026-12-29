@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { authClient } from "@/auth";
 import { AddEmployeeDialog } from "@/components/add-employee-dialog";
 import { AdminOnly } from "@/components/admin-only";
+import { ResetPasswordDialog } from "@/components/reset-password-dialog";
 import {
   Table,
   TableBody,
@@ -47,6 +48,9 @@ function Users() {
             <TableHead>Name</TableHead>
             <TableHead>Email</TableHead>
             <TableHead>Role</TableHead>
+            <TableHead>
+              <span className="sr-only">Actions</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -55,6 +59,9 @@ function Users() {
               <TableCell className="font-medium">{user.name}</TableCell>
               <TableCell className="text-muted-foreground">{user.email}</TableCell>
               <TableCell className="text-muted-foreground capitalize">{user.role}</TableCell>
+              <TableCell className="text-right">
+                {user.role === "employee" && <ResetPasswordDialog employee={user} />}
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>

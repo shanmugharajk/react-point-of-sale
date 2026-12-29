@@ -203,3 +203,57 @@ test("a blank name, short password or used email adds no employee", async () => 
 
   db.$client.close();
 });
+
+test("admin resets an employee's password, which signs the employee out", async () => {
+  using directory = mkdtempDisposableSync(join(tmpdir(), "pos-"));
+  const db = openDatabase(join(directory.path, "test.sqlite"));
+  const auth = createAuth(db);
+
+  await createAdmin(auth, owner);
+  const { user: savedRavi } = await auth.api.createUser({ body: ravi });
+  const ownerCookie = await signIn(auth, owner);
+  const raviCookie = await signIn(auth, ravi);
+  const newPassword = "ravi-new-password";
+
+  const reset = await auth.handler(
+    postRequest("/admin/set-user-password", { userId: savedRavi.id, newPassword }, ownerCookie),
+  );
+  assert.equal(reset.status, 200);
+
+  const raviSession = await auth.api.getSession({ headers: new Headers({ cookie: raviCookie }) });
+  assert.equal(raviSession, null);
+
+  const ownerSession = await auth.api.getSession({ headers: new Headers({ cookie: ownerCookie }) });
+  assert.equal(ownerSession?.user.email, owner.email);
+
+  await assert.rejects(signIn(auth, ravi), /Invalid email or password/);
+  await signIn(auth, { ...ravi, password: newPassword });
+
+  db.$client.close();
+});
+
+test("a refused password reset changes nothing", async () => {
+  using directory = mkdtempDisposableSync(join(tmpdir(), "pos-"));
+  const db = openDatabase(join(directory.path, "test.sqlite"));
+  const auth = createAuth(db);
+
+  await createAdmin(auth, owner);
+  const { user: savedRavi } = await auth.api.createUser({ body: ravi });
+  const ownerCookie = await signIn(auth, owner);
+  const raviCookie = await signIn(auth, ravi);
+
+  const resetWith = (newPassword: string, cookie?: string) =>
+    auth.handler(
+      postRequest("/admin/set-user-password", { userId: savedRavi.id, newPassword }, cookie),
+    );
+
+  assert.equal((await resetWith("short", ownerCookie)).status, 400);
+  assert.equal((await resetWith("ravi-new-password", raviCookie)).status, 403);
+  assert.equal((await resetWith("ravi-new-password")).status, 401);
+
+  const raviSession = await auth.api.getSession({ headers: new Headers({ cookie: raviCookie }) });
+  assert.equal(raviSession?.user.email, ravi.email);
+  await signIn(auth, ravi);
+
+  db.$client.close();
+});

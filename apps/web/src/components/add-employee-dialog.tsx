@@ -1,9 +1,10 @@
 import { revalidateLogic } from "@tanstack/react-form";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
+import { toast } from "sonner";
 import { z } from "zod";
 
-import { authClient } from "@/auth";
+import { authClient, newPasswordSchema } from "@/auth";
 import { SubmitError } from "@/components/form/submit-error";
 import { useAppForm } from "@/components/form/use-app-form";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ const employeeSchema = z.object({
     error: ({ input }) =>
       input === "" ? "Enter an email." : "Enter a full email, like name@shop.com.",
   }),
-  password: z.string().min(8, "Use at least 8 characters."),
+  password: newPasswordSchema,
 });
 
 export function AddEmployeeDialog() {
@@ -69,6 +70,7 @@ function AddEmployeeForm({ onAdded }: { onAdded: () => void }) {
     onSubmit: async () => {
       // Loads the user list again, so the new employee shows in it.
       await router.invalidate();
+      toast.success("Employee added");
       onAdded();
     },
   });

@@ -3,6 +3,7 @@ import { createFileRoute, Outlet, redirect, useRouter } from "@tanstack/react-ro
 import { authClient } from "@/auth";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import { Toaster } from "@/components/ui/sonner";
 
 // Every page in the _signed-in folder opens only for signed-in staff.
 export const Route = createFileRoute("/_signed-in")({
@@ -40,6 +41,7 @@ function SignedInLayout() {
         </div>
       </header>
       <Outlet />
+      <Toaster />
     </>
   );
 }
