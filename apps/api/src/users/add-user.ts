@@ -11,7 +11,7 @@ import { auditLog } from "#db/schemas/audit-log.ts";
 type NewUser = { name: string; email: string; password: string; role: Role };
 
 // Saves the user, their password and the audit log entry together, or saves nothing.
-export async function addUser(db: Database, newUser: NewUser, actorId: string | null) {
+export async function addUser(db: Database, newUser: NewUser, addedBy: string | null) {
   const { name, email, role } = newUser;
   const userId = randomUUID();
   const createdAt = new Date();
@@ -26,9 +26,11 @@ export async function addUser(db: Database, newUser: NewUser, actorId: string | 
       throw new TRPCError({ code: "CONFLICT", message: "Someone already uses this email." });
     }
 
-    tx.insert(user)
+    const savedUser = tx
+      .insert(user)
       .values({ id: userId, name, email, role, createdAt, updatedAt: createdAt })
-      .run();
+      .returning()
+      .get();
 
     // Better Auth checks this row when the user signs in with a password.
     tx.insert(account)
@@ -45,12 +47,11 @@ export async function addUser(db: Database, newUser: NewUser, actorId: string | 
 
     tx.insert(auditLog)
       .values({
-        createdAt,
-        actorId,
-        recordType: "user",
-        recordId: userId,
+        userId: addedBy,
+        module: "user",
         action: "added",
-        newValues: { name, email, role },
+        details: { id: userId, name, new: savedUser },
+        createdAt,
       })
       .run();
   });

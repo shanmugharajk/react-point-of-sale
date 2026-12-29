@@ -5,13 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { createAuth } from "#auth/better-auth.ts";
 import { openDatabase } from "#db/database.ts";
-import type { Database } from "#db/database.ts";
 import { account, user } from "#db/schemas/accounts.ts";
 import { auditLog } from "#db/schemas/audit-log.ts";
+import { signInToApi } from "#test-helpers/sign-in-to-api.ts";
 import { appRouter } from "#trpc/router.ts";
-import { createContext } from "#trpc/trpc.ts";
 
 import { addUser } from "./add-user.ts";
 
@@ -23,21 +21,6 @@ const owner = {
 } as const;
 const ravi = { name: "Ravi", email: "ravi@shop.test", password: "ravi-password" };
 const meena = { name: "Meena", email: "meena@shop.test", password: "meena-password" };
-
-// Calls the API the way the browser does, with the cookie from signing in.
-async function signInToApi(db: Database, person: { email: string; password: string }) {
-  const auth = createAuth(db);
-  const { headers } = await auth.api.signInEmail({
-    body: { email: person.email, password: person.password },
-    returnHeaders: true,
-  });
-  const [sessionCookie] = headers.getSetCookie();
-  assert.ok(sessionCookie);
-
-  const context = await createContext(db, auth, new Headers({ cookie: sessionCookie }));
-
-  return appRouter.createCaller(context);
-}
 
 test("admin adds an employee, who can sign in, and the audit log shows it", async () => {
   using directory = mkdtempDisposableSync(join(tmpdir(), "pos-"));
@@ -52,13 +35,16 @@ test("admin adds an employee, who can sign in, and the audit log shows it", asyn
   assert.equal(savedRavi?.role, "employee");
   await signInToApi(db, ravi);
 
-  const [raviAdded, ownerAdded] = await ownerApi.auditLog.list();
-  assert.equal(raviAdded?.actorName, "Owner");
-  assert.equal(raviAdded?.recordType, "user");
+  const { logs } = await ownerApi.auditLog.list({ page: 1 });
+  const [raviAdded, ownerAdded] = logs;
+  assert.equal(raviAdded?.userName, "Owner");
+  assert.equal(raviAdded?.module, "user");
   assert.equal(raviAdded?.action, "added");
-  assert.deepEqual(raviAdded?.newValues, { name: "Ravi", email: ravi.email, role: "employee" });
-  assert.equal(ownerAdded?.actorName, null);
-  assert.equal(ownerAdded?.newValues?.role, "admin");
+  assert.equal(raviAdded?.details.name, "Ravi");
+  assert.equal(raviAdded?.details.new?.email, ravi.email);
+  assert.equal(raviAdded?.details.new?.role, "employee");
+  assert.ok(!JSON.stringify(logs).includes("password"));
+  assert.equal(ownerAdded?.userName, null);
 
   db.$client.close();
 });
@@ -81,7 +67,7 @@ test("audit log entries cannot be changed or deleted", async () => {
 
   await addUser(db, owner, null);
 
-  assert.throws(() => db.$client.exec("UPDATE audit_log SET reason = 'x'"), /cannot be changed/);
+  assert.throws(() => db.$client.exec("UPDATE audit_log SET details = '{}'"), /cannot be changed/);
   assert.throws(() => db.$client.exec("DELETE FROM audit_log"), /cannot be deleted/);
   assert.equal(db.select().from(auditLog).all().length, 1);
 
@@ -98,9 +84,9 @@ test("only admin can add an employee or read the audit log", async () => {
   const signedOutApi = appRouter.createCaller({ db, user: null });
 
   await assert.rejects(raviApi.users.addEmployee(meena), { code: "FORBIDDEN" });
-  await assert.rejects(raviApi.auditLog.list(), { code: "FORBIDDEN" });
+  await assert.rejects(raviApi.auditLog.list({ page: 1 }), { code: "FORBIDDEN" });
   await assert.rejects(signedOutApi.users.addEmployee(meena), { code: "UNAUTHORIZED" });
-  await assert.rejects(signedOutApi.auditLog.list(), { code: "UNAUTHORIZED" });
+  await assert.rejects(signedOutApi.auditLog.list({ page: 1 }), { code: "UNAUTHORIZED" });
   assert.equal(db.select().from(user).all().length, 2);
 
   db.$client.close();

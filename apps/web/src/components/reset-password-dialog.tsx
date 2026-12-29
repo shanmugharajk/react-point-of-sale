@@ -1,9 +1,9 @@
 import { resetPasswordSchema } from "@point-of-sale/schemas/users";
 import { revalidateLogic } from "@tanstack/react-form";
+import { safe } from "@trpc/client";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { authClient } from "@/auth";
 import { SubmitError } from "@/components/form/submit-error";
 import { useAppForm } from "@/components/form/use-app-form";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
+import { trpc } from "@/trpc";
 
 type Employee = { id: string; name: string };
 
@@ -50,17 +51,14 @@ export function ResetPasswordDialog({ employee }: { employee: Employee }) {
 
 function ResetPasswordForm({ employee, onReset }: { employee: Employee; onReset: () => void }) {
   const form = useAppForm({
-    defaultValues: { newPassword: "" },
+    defaultValues: { employeeId: employee.id, newPassword: "" },
     // Checks the field on the first submit, then again as the person types.
     validationLogic: revalidateLogic(),
     validators: {
       onDynamic: resetPasswordSchema,
       // Resets the password. A returned message shows on the form and keeps the dialog open.
       onSubmitAsync: async ({ value }) => {
-        const { error } = await authClient.admin.setUserPassword({
-          userId: employee.id,
-          newPassword: value.newPassword,
-        });
+        const [, error] = await safe(trpc.users.resetPassword.mutate(value));
 
         if (error) return "Couldn't reset the password. Try again.";
       },

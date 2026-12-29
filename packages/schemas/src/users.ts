@@ -22,4 +22,4 @@ export const newUserSchema = z.object({
   password: newPassword,
 });
 
-export const resetPasswordSchema = z.object({ newPassword });
+export const resetPasswordSchema = z.object({ employeeId: z.string(), newPassword });
