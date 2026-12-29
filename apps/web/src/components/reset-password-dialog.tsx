@@ -1,9 +1,9 @@
+import { resetPasswordSchema } from "@point-of-sale/schemas/users";
 import { revalidateLogic } from "@tanstack/react-form";
 import { useState } from "react";
 import { toast } from "sonner";
-import { z } from "zod";
 
-import { authClient, newPasswordSchema } from "@/auth";
+import { authClient } from "@/auth";
 import { SubmitError } from "@/components/form/submit-error";
 import { useAppForm } from "@/components/form/use-app-form";
 import { Button } from "@/components/ui/button";
@@ -20,8 +20,6 @@ import {
 import { FieldGroup } from "@/components/ui/field";
 
 type Employee = { id: string; name: string };
-
-const resetPasswordSchema = z.object({ newPassword: newPasswordSchema });
 
 export function ResetPasswordDialog({ employee }: { employee: Employee }) {
   const [isOpen, setIsOpen] = useState(false);

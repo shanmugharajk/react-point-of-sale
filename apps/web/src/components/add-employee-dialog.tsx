@@ -1,10 +1,10 @@
+import { newUserSchema } from "@point-of-sale/schemas/users";
 import { revalidateLogic } from "@tanstack/react-form";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
-import { z } from "zod";
 
-import { authClient, newPasswordSchema } from "@/auth";
+import { authClient } from "@/auth";
 import { SubmitError } from "@/components/form/submit-error";
 import { useAppForm } from "@/components/form/use-app-form";
 import { Button } from "@/components/ui/button";
@@ -19,15 +19,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
-
-const employeeSchema = z.object({
-  name: z.string().trim().min(1, "Enter a name."),
-  email: z.email({
-    error: ({ input }) =>
-      input === "" ? "Enter an email." : "Enter a full email, like name@shop.com.",
-  }),
-  password: newPasswordSchema,
-});
 
 export function AddEmployeeDialog() {
   const [isOpen, setIsOpen] = useState(false);
@@ -56,7 +47,7 @@ function AddEmployeeForm({ onAdded }: { onAdded: () => void }) {
     // Checks fields on the first submit, then again as the person types.
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: employeeSchema,
+      onDynamic: newUserSchema,
       // Adds the employee. A returned message shows on the form and keeps the dialog open.
       onSubmitAsync: async ({ value }) => {
         const { error } = await authClient.admin.createUser(value);

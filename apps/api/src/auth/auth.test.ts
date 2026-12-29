@@ -76,8 +76,8 @@ test("a name is trimmed and cannot be blank", async () => {
   const db = openDatabase(join(directory.path, "test.sqlite"));
   const auth = createAuth(db);
 
-  await assert.rejects(createAdmin(auth, { ...owner, name: "" }), /Name is required/);
-  await assert.rejects(createAdmin(auth, { ...owner, name: "   " }), /Name is required/);
+  await assert.rejects(createAdmin(auth, { ...owner, name: "" }), /Enter a name/);
+  await assert.rejects(createAdmin(auth, { ...owner, name: "   " }), /Enter a name/);
   assert.equal(db.select().from(user).all().length, 0);
 
   await createAdmin(auth, { ...owner, name: "  Owner  " });

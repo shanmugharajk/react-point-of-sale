@@ -1,14 +1,5 @@
-*
-!package.json
-!pnpm-lock.yaml
-!pnpm-workspace.yaml
-!turbo.json
-!apps/
-apps/*/*
-!apps/*/package.json
-!apps/*/tsconfig.json
-!apps/*/src/
-!apps/api/scripts/
-!apps/web/index.html
-!apps/web/public/
-!apps/web/vite.config.ts
+# Left out of the Docker build: hidden files like .env and .git, installed packages, shop data and old builds.
+**/.*
+**/node_modules
+data
+dist

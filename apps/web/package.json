@@ -10,6 +10,7 @@
   "dependencies": {
     "@base-ui/react": "1.10.0",
     "@fontsource-variable/geist": "6.0.1",
+    "@point-of-sale/schemas": "workspace:*",
     "@tanstack/react-form": "1.33.6",
     "@tanstack/react-router": "1.172.1",
     "better-auth": "1.7.32",

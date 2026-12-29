@@ -181,6 +181,9 @@ importers:
       '@hono/node-server':
         specifier: 2.2.0
         version: 2.2.0(hono@5.0.6)
+      '@point-of-sale/schemas':
+        specifier: workspace:*
+        version: link:../../packages/schemas
       better-auth:
         specifier: 1.7.32
         version: 1.7.32(@opentelemetry/api@1.9.1)(@types/react@19.3.4)(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@opentelemetry/api@1.9.1)(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@opentelemetry/api@1.9.1)(zod@4.6.7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -215,6 +218,9 @@ importers:
       '@fontsource-variable/geist':
         specifier: 6.0.1
         version: 6.0.1
+      '@point-of-sale/schemas':
+        specifier: workspace:*
+        version: link:../../packages/schemas
       '@tanstack/react-form':
         specifier: 1.33.6
         version: 1.33.6(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -276,6 +282,16 @@ importers:
       vite:
         specifier: 8.4.6
         version: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)
+
+  packages/schemas:
+    dependencies:
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
 
 packages:
 

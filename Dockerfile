@@ -5,11 +5,13 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
+COPY packages/schemas/package.json packages/schemas/
 
 RUN npm install --global "$(node -p 'require("./package.json").packageManager')" \
     && pnpm install --frozen-lockfile
 
 COPY apps/ apps/
+COPY packages/ packages/
 RUN pnpm build
 
 # The server bundle and web files run with Node alone.
