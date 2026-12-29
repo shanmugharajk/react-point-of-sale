@@ -1,11 +1,12 @@
+import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { CircleAlert, Store } from "lucide-react";
+import { Store } from "lucide-react";
 import { z } from "zod";
 
 import { authClient } from "@/auth";
+import { SubmitError } from "@/components/form/submit-error";
 import { useAppForm } from "@/components/form/use-app-form";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { FieldGroup } from "@/components/ui/field";
@@ -39,8 +40,10 @@ function Login() {
 
   const form = useAppForm({
     defaultValues: { email: "", password: "" },
+    // Checks fields on the first submit, then again as the person types.
+    validationLogic: revalidateLogic(),
     validators: {
-      onSubmit: loginSchema,
+      onDynamic: loginSchema,
       // Signs in. A returned message shows on the form and keeps the person on this page.
       onSubmitAsync: async ({ value }) => {
         const { error } = await authClient.signIn.email(value);
@@ -89,15 +92,7 @@ function Login() {
               </form.AppField>
 
               <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
-                {(submitError) =>
-                  // Text is a failed sign-in. Field errors come as an object and show under each field.
-                  typeof submitError === "string" && (
-                    <Alert variant="destructive">
-                      <CircleAlert />
-                      <AlertTitle>{submitError}</AlertTitle>
-                    </Alert>
-                  )
-                }
+                {(serverError) => serverError && <SubmitError message={serverError} />}
               </form.Subscribe>
 
               <form.Subscribe selector={(state) => state.isSubmitting}>

@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,13 +12,29 @@ import { createAdmin } from "./auth.ts";
 import { createAuth } from "./better-auth.ts";
 
 const owner = { name: "Owner", email: "owner@shop.test", password: "correct-password" };
+const ravi = { name: "Ravi", email: "ravi@shop.test", password: "ravi-password" };
 
-function postRequest(path: string, body: object) {
+function postRequest(path: string, body: object, cookie = "") {
   return new Request(`http://localhost:5173/api/auth${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Origin: "http://localhost:5173", cookie },
     body: JSON.stringify(body),
   });
+}
+
+function listUsersRequest(cookie = "") {
+  return new Request("http://localhost:5173/api/auth/admin/list-users", { headers: { cookie } });
+}
+
+async function signIn(auth: ReturnType<typeof createAuth>, person: typeof owner) {
+  const { headers } = await auth.api.signInEmail({
+    body: { email: person.email, password: person.password },
+    returnHeaders: true,
+  });
+  const [sessionCookie] = headers.getSetCookie();
+  assert.ok(sessionCookie);
+
+  return sessionCookie;
 }
 
 test("a new admin can sign in and the password is stored hashed", async () => {
@@ -76,12 +93,12 @@ test("the right password starts a session", async () => {
 
   await createAdmin(auth, owner);
 
-  const signIn = await auth.handler(
+  const response = await auth.handler(
     postRequest("/sign-in/email", { email: owner.email, password: owner.password }),
   );
-  assert.equal(signIn.status, 200);
+  assert.equal(response.status, 200);
 
-  const [sessionCookie] = signIn.headers.getSetCookie();
+  const [sessionCookie] = response.headers.getSetCookie();
   assert.ok(sessionCookie);
 
   const signedIn = await auth.api.getSession({ headers: new Headers({ cookie: sessionCookie }) });
@@ -97,11 +114,11 @@ test("a wrong password starts no session", async () => {
 
   await createAdmin(auth, owner);
 
-  const signIn = await auth.handler(
+  const response = await auth.handler(
     postRequest("/sign-in/email", { email: owner.email, password: "wrong-password" }),
   );
-  assert.equal(signIn.status, 401);
-  assert.equal(signIn.headers.getSetCookie().length, 0);
+  assert.equal(response.status, 401);
+  assert.equal(response.headers.getSetCookie().length, 0);
   assert.equal(db.select().from(session).all().length, 0);
 
   db.$client.close();
@@ -115,6 +132,74 @@ test("public signup is refused", async () => {
   const signUp = await auth.handler(postRequest("/sign-up/email", owner));
   assert.equal(signUp.status, 400);
   assert.equal(db.select().from(user).all().length, 0);
+
+  db.$client.close();
+});
+
+test("admin adds an employee, who can sign in", async () => {
+  using directory = mkdtempDisposableSync(join(tmpdir(), "pos-"));
+  const db = openDatabase(join(directory.path, "test.sqlite"));
+  const auth = createAuth(db);
+
+  await createAdmin(auth, owner);
+  const ownerCookie = await signIn(auth, owner);
+
+  const added = await auth.handler(
+    postRequest("/admin/create-user", { ...ravi, name: "  Ravi  " }, ownerCookie),
+  );
+  assert.equal(added.status, 200);
+
+  const savedRavi = db.select().from(user).where(eq(user.email, ravi.email)).get();
+  assert.equal(savedRavi?.name, "Ravi");
+  assert.equal(savedRavi?.role, "employee");
+
+  await signIn(auth, ravi);
+
+  db.$client.close();
+});
+
+test("only admin can list users or add an employee", async () => {
+  using directory = mkdtempDisposableSync(join(tmpdir(), "pos-"));
+  const db = openDatabase(join(directory.path, "test.sqlite"));
+  const auth = createAuth(db);
+
+  await createAdmin(auth, owner);
+  await auth.api.createUser({ body: ravi });
+  const ownerCookie = await signIn(auth, owner);
+  const raviCookie = await signIn(auth, ravi);
+  const meena = { name: "Meena", email: "meena@shop.test", password: "meena-password" };
+
+  assert.equal((await auth.handler(listUsersRequest(ownerCookie))).status, 200);
+  assert.equal((await auth.handler(listUsersRequest(raviCookie))).status, 403);
+  assert.equal((await auth.handler(listUsersRequest())).status, 401);
+
+  const addAsRavi = await auth.handler(postRequest("/admin/create-user", meena, raviCookie));
+  assert.equal(addAsRavi.status, 403);
+
+  const addSignedOut = await auth.handler(postRequest("/admin/create-user", meena));
+  assert.equal(addSignedOut.status, 401);
+
+  assert.equal(db.select().from(user).all().length, 2);
+
+  db.$client.close();
+});
+
+test("a blank name, short password or used email adds no employee", async () => {
+  using directory = mkdtempDisposableSync(join(tmpdir(), "pos-"));
+  const db = openDatabase(join(directory.path, "test.sqlite"));
+  const auth = createAuth(db);
+
+  await createAdmin(auth, owner);
+  const ownerCookie = await signIn(auth, owner);
+
+  for (const mistake of [{ name: "   " }, { password: "short" }, { email: owner.email }]) {
+    const refused = await auth.handler(
+      postRequest("/admin/create-user", { ...ravi, ...mistake }, ownerCookie),
+    );
+    assert.equal(refused.status, 400);
+  }
+
+  assert.equal(db.select().from(user).all().length, 1);
 
   db.$client.close();
 });

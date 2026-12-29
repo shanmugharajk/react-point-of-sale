@@ -11,6 +11,8 @@ export const Route = createFileRoute("/_signed-in")({
 
     if (error) throw new Error("Could not check who is signed in", { cause: error });
     if (!session) throw redirect({ to: "/login" });
+
+    return { user: session.user };
   },
   component: SignedInLayout,
   errorComponent: ServerUnreachable,
