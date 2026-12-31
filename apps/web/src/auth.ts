@@ -10,3 +10,5 @@ export const authClient = createAuthClient({
     customFetchImpl: (url, options) => fetch(url, options).catch(() => Response.error()),
   },
 });
+
+export type SignedInUser = typeof authClient.$Infer.Session.user;

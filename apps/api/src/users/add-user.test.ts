@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { account, user } from "#db/schemas/accounts.ts";
 import { auditLog } from "#db/schemas/audit-log.ts";
 import { testDatabase } from "#test-helpers/database.ts";
-import { meena, owner, ravi } from "#test-helpers/people.ts";
+import { alice, bob, owner } from "#test-helpers/people.ts";
 import { signInToApi } from "#test-helpers/sign-in.ts";
 import { appRouter } from "#trpc/router.ts";
 
@@ -16,24 +16,24 @@ test("admin adds an employee, who can sign in, and the audit log shows it", asyn
 
   await addUser(db, owner, null);
   const ownerApi = await signInToApi(db, owner);
-  await ownerApi.users.addEmployee({ ...ravi, name: "  Ravi  ", email: "Ravi@Shop.test" });
+  await ownerApi.users.addEmployee({ ...bob, name: "  Bob  ", email: "Bob@Shop.test" });
 
-  const savedRavi = db.select().from(user).where(eq(user.email, ravi.email)).get();
-  assert.ok(savedRavi);
-  assert.equal(savedRavi.name, "Ravi");
-  assert.equal(savedRavi.role, "employee");
-  await signInToApi(db, ravi);
+  const savedBob = db.select().from(user).where(eq(user.email, bob.email)).get();
+  assert.ok(savedBob);
+  assert.equal(savedBob.name, "Bob");
+  assert.equal(savedBob.role, "employee");
+  await signInToApi(db, bob);
 
   const { logs } = await ownerApi.auditLog.list({ page: 1 });
-  const [raviAdded, ownerAdded] = logs;
-  assert.equal(raviAdded?.userName, "Owner");
-  assert.equal(raviAdded?.module, "user");
-  assert.equal(raviAdded?.action, "added");
+  const [bobAdded, ownerAdded] = logs;
+  assert.equal(bobAdded?.userName, "Owner");
+  assert.equal(bobAdded?.module, "user");
+  assert.equal(bobAdded?.action, "added");
   // The log holds JSON, so its dates are text.
-  assert.deepEqual(raviAdded?.details, {
-    id: savedRavi.id,
-    name: "Ravi",
-    new: JSON.parse(JSON.stringify(savedRavi)),
+  assert.deepEqual(bobAdded?.details, {
+    id: savedBob.id,
+    name: "Bob",
+    new: JSON.parse(JSON.stringify(savedBob)),
   });
   assert.ok(!JSON.stringify(logs).includes("password"));
   assert.equal(ownerAdded?.userName, null);
@@ -62,13 +62,13 @@ test("only admin can add an employee or read the audit log", async (t) => {
   const db = testDatabase(t);
 
   await addUser(db, owner, null);
-  await addUser(db, ravi, null);
-  const raviApi = await signInToApi(db, ravi);
+  await addUser(db, bob, null);
+  const bobApi = await signInToApi(db, bob);
   const signedOutApi = appRouter.createCaller({ db, user: null });
 
-  await assert.rejects(raviApi.users.addEmployee(meena), { code: "FORBIDDEN" });
-  await assert.rejects(raviApi.auditLog.list({ page: 1 }), { code: "FORBIDDEN" });
-  await assert.rejects(signedOutApi.users.addEmployee(meena), { code: "UNAUTHORIZED" });
+  await assert.rejects(bobApi.users.addEmployee(alice), { code: "FORBIDDEN" });
+  await assert.rejects(bobApi.auditLog.list({ page: 1 }), { code: "FORBIDDEN" });
+  await assert.rejects(signedOutApi.users.addEmployee(alice), { code: "UNAUTHORIZED" });
   await assert.rejects(signedOutApi.auditLog.list({ page: 1 }), { code: "UNAUTHORIZED" });
   assert.equal(db.select().from(user).all().length, 2);
 });
@@ -79,14 +79,14 @@ test("a blank name, wrong email, wrong password length or used email adds nobody
   await addUser(db, owner, null);
   const ownerApi = await signInToApi(db, owner);
 
-  await assert.rejects(ownerApi.users.addEmployee({ ...ravi, name: "   " }), /Enter a name/);
-  await assert.rejects(ownerApi.users.addEmployee({ ...ravi, email: "ravi" }), /full email/);
-  await assert.rejects(ownerApi.users.addEmployee({ ...ravi, password: "short" }), /at least 8/);
+  await assert.rejects(ownerApi.users.addEmployee({ ...bob, name: "   " }), /Enter a name/);
+  await assert.rejects(ownerApi.users.addEmployee({ ...bob, email: "bob" }), /full email/);
+  await assert.rejects(ownerApi.users.addEmployee({ ...bob, password: "short" }), /at least 8/);
   await assert.rejects(
-    ownerApi.users.addEmployee({ ...ravi, password: "x".repeat(129) }),
+    ownerApi.users.addEmployee({ ...bob, password: "x".repeat(129) }),
     /at most 128/,
   );
-  await assert.rejects(ownerApi.users.addEmployee({ ...ravi, email: "OWNER@shop.test" }), {
+  await assert.rejects(ownerApi.users.addEmployee({ ...bob, email: "OWNER@shop.test" }), {
     code: "CONFLICT",
     message: "Someone already uses this email.",
   });
@@ -100,7 +100,7 @@ test("someone with the longest allowed password can sign in", async (t) => {
 
   await addUser(db, owner, null);
   const ownerApi = await signInToApi(db, owner);
-  await ownerApi.users.addEmployee({ ...ravi, password: longPassword });
+  await ownerApi.users.addEmployee({ ...bob, password: longPassword });
 
-  await signInToApi(db, { ...ravi, password: longPassword });
+  await signInToApi(db, { ...bob, password: longPassword });
 });

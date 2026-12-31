@@ -6,7 +6,7 @@ import type { Database } from "#db/database.ts";
 import { user } from "#db/schemas/accounts.ts";
 import { auditLog } from "#db/schemas/audit-log.ts";
 import { testDatabase } from "#test-helpers/database.ts";
-import { owner, ravi } from "#test-helpers/people.ts";
+import { bob, owner } from "#test-helpers/people.ts";
 import { signInToApi } from "#test-helpers/sign-in.ts";
 import { appRouter } from "#trpc/router.ts";
 
@@ -24,38 +24,38 @@ test("admin edits a name and email, and the audit log shows the old and new reco
   const db = testDatabase(t);
 
   await addUser(db, owner, null);
-  await addUser(db, ravi, null);
+  await addUser(db, bob, null);
   const ownerApi = await signInToApi(db, owner);
-  const oldRavi = findUser(db, ravi.email);
+  const oldBob = findUser(db, bob.email);
 
   await ownerApi.users.edit({
-    userId: oldRavi.id,
-    name: " Ravi Kumar ",
-    email: "Ravi.Kumar@Shop.test",
+    userId: oldBob.id,
+    name: " Bob Smith ",
+    email: "Bob.Smith@Shop.test",
   });
 
-  const newRavi = findUser(db, "ravi.kumar@shop.test");
-  assert.deepEqual(newRavi, {
-    ...oldRavi,
-    name: "Ravi Kumar",
-    email: "ravi.kumar@shop.test",
-    updatedAt: newRavi.updatedAt,
+  const newBob = findUser(db, "bob.smith@shop.test");
+  assert.deepEqual(newBob, {
+    ...oldBob,
+    name: "Bob Smith",
+    email: "bob.smith@shop.test",
+    updatedAt: newBob.updatedAt,
   });
 
-  // Ravi signs in with the new email and the same password.
-  await signInToApi(db, { ...ravi, email: newRavi.email });
-  await assert.rejects(signInToApi(db, ravi), /Invalid email or password/);
+  // Bob signs in with the new email and the same password.
+  await signInToApi(db, { ...bob, email: newBob.email });
+  await assert.rejects(signInToApi(db, bob), /Invalid email or password/);
 
   const { logs } = await ownerApi.auditLog.list({ page: 1 });
-  const [raviEdited] = logs;
-  assert.equal(raviEdited?.userName, "Owner");
-  assert.equal(raviEdited?.action, "edited");
+  const [bobEdited] = logs;
+  assert.equal(bobEdited?.userName, "Owner");
+  assert.equal(bobEdited?.action, "edited");
   // The log holds JSON, so its dates are text.
-  assert.deepEqual(raviEdited?.details, {
-    id: oldRavi.id,
-    name: "Ravi Kumar",
-    old: JSON.parse(JSON.stringify(oldRavi)),
-    new: JSON.parse(JSON.stringify(newRavi)),
+  assert.deepEqual(bobEdited?.details, {
+    id: oldBob.id,
+    name: "Bob Smith",
+    old: JSON.parse(JSON.stringify(oldBob)),
+    new: JSON.parse(JSON.stringify(newBob)),
   });
 });
 
@@ -89,18 +89,18 @@ test("a refused edit changes nothing", async (t) => {
   const db = testDatabase(t);
 
   await addUser(db, owner, null);
-  await addUser(db, ravi, null);
+  await addUser(db, bob, null);
   const ownerApi = await signInToApi(db, owner);
-  const raviApi = await signInToApi(db, ravi);
+  const bobApi = await signInToApi(db, bob);
   const signedOutApi = appRouter.createCaller({ db, user: null });
   const usersBefore = db.select().from(user).all();
 
-  const edit = { userId: findUser(db, ravi.email).id, name: "Ravi Kumar", email: ravi.email };
+  const edit = { userId: findUser(db, bob.email).id, name: "Bob Smith", email: bob.email };
 
-  await assert.rejects(raviApi.users.edit(edit), { code: "FORBIDDEN" });
+  await assert.rejects(bobApi.users.edit(edit), { code: "FORBIDDEN" });
   await assert.rejects(signedOutApi.users.edit(edit), { code: "UNAUTHORIZED" });
   await assert.rejects(ownerApi.users.edit({ ...edit, name: "  " }), /Enter a name/);
-  await assert.rejects(ownerApi.users.edit({ ...edit, email: "ravi" }), /full email/);
+  await assert.rejects(ownerApi.users.edit({ ...edit, email: "bob" }), /full email/);
   await assert.rejects(ownerApi.users.edit({ ...edit, userId: "nobody-has-this-id" }), {
     code: "NOT_FOUND",
     message: "User not found.",

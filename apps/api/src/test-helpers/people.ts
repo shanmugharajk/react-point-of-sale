@@ -7,16 +7,16 @@ export const owner = {
   role: "admin",
 } as const;
 
-export const ravi = {
-  name: "Ravi",
-  email: "ravi@shop.test",
-  password: "ravi-password",
+export const bob = {
+  name: "Bob",
+  email: "bob@shop.test",
+  password: "bob-password",
   role: "employee",
 } as const;
 
-export const meena = {
-  name: "Meena",
-  email: "meena@shop.test",
-  password: "meena-password",
+export const alice = {
+  name: "Alice",
+  email: "alice@shop.test",
+  password: "alice-password",
   role: "employee",
 } as const;

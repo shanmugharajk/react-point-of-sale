@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { user } from "#db/schemas/accounts.ts";
 import { auditLog } from "#db/schemas/audit-log.ts";
 import { testDatabase } from "#test-helpers/database.ts";
-import { owner, ravi } from "#test-helpers/people.ts";
+import { bob, owner } from "#test-helpers/people.ts";
 import { signInToApi } from "#test-helpers/sign-in.ts";
 import { addUser } from "#users/add-user.ts";
 
@@ -24,7 +24,7 @@ test("the audit log shows 50 entries a page, newest first", async (t) => {
         .values({
           module: "user",
           action: "passwordReset",
-          details: { id: "ravi-id", name: "Ravi" },
+          details: { id: "bob-id", name: "Bob" },
           createdAt: new Date(),
         })
         .run();
@@ -64,7 +64,7 @@ test("renaming someone doesn't change their old entries", async (t) => {
 
   await addUser(db, owner, null);
   const ownerApi = await signInToApi(db, owner);
-  await ownerApi.users.addEmployee(ravi);
+  await ownerApi.users.addEmployee(bob);
   db.update(user).set({ name: "Mani" }).where(eq(user.email, owner.email)).run();
 
   const { logs } = await ownerApi.auditLog.list({ page: 1 });

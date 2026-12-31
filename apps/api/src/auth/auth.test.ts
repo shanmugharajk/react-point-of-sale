@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { account, session, user } from "#db/schemas/accounts.ts";
 import { testDatabase } from "#test-helpers/database.ts";
-import { owner, ravi } from "#test-helpers/people.ts";
+import { bob, owner } from "#test-helpers/people.ts";
 import { signIn } from "#test-helpers/sign-in.ts";
 import { addUser } from "#users/add-user.ts";
 
@@ -50,7 +50,7 @@ test("public signup is refused", async (t) => {
   const auth = createAuth(db);
 
   // No role here. Better Auth refuses any request that sends one, even when signup is on.
-  const { name, email, password } = ravi;
+  const { name, email, password } = bob;
   const signUp = await auth.handler(postRequest("/sign-up/email", { name, email, password }));
   assert.equal(signUp.status, 400);
   assert.match(await signUp.text(), /EMAIL_PASSWORD_SIGN_UP_DISABLED/);

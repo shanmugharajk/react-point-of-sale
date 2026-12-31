@@ -51,9 +51,9 @@ test("an upgrade from the first audit log keeps its entries", () => {
   oldDatabase.exec(`
     INSERT INTO user (id, name, email, role, created_at, updated_at) VALUES
       ('owner-id', 'Owner', 'owner@shop.test', 'admin', 1000, 1000),
-      ('ravi-id', 'Ravi', 'ravi@shop.test', 'employee', 2000, 2000);
+      ('bob-id', 'Bob', 'bob@shop.test', 'employee', 2000, 2000);
     INSERT INTO audit_log (id, created_at, actor_id, record_type, record_id, action, new_values)
-      VALUES (5, 2000, 'owner-id', 'user', 'ravi-id', 'added', '{"email":"ravi@shop.test"}');
+      VALUES (5, 2000, 'owner-id', 'user', 'bob-id', 'added', '{"email":"bob@shop.test"}');
   `);
   oldDatabase.close();
 
@@ -65,7 +65,7 @@ test("an upgrade from the first audit log keeps its entries", () => {
       userName: "Owner",
       module: "user",
       action: "added",
-      details: { id: "ravi-id", name: "Ravi", new: { email: "ravi@shop.test" } },
+      details: { id: "bob-id", name: "Bob", new: { email: "bob@shop.test" } },
       createdAt: new Date(2000),
     },
   ]);

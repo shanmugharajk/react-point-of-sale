@@ -1,11 +1,11 @@
 import { loginSchema } from "@point-of-sale/schemas/users";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { Store } from "lucide-react";
 
 import { authClient } from "@/auth";
 import { Form } from "@/components/form/form";
 import { useAppForm } from "@/components/form/use-app-form";
+import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
@@ -56,9 +56,7 @@ function Login() {
 
       <Card className="w-full max-w-sm [--card-spacing:--spacing(8)]">
         <CardHeader className="justify-items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Store className="size-5" />
-          </div>
+          <Logo className="size-10" />
           <h1 className="text-xl font-semibold tracking-tight">Point of Sale</h1>
         </CardHeader>
 

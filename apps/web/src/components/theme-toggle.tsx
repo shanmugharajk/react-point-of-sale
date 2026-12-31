@@ -11,7 +11,7 @@ function switchTheme() {
 
 export function ThemeToggle() {
   return (
-    <Button variant="ghost" size="icon" aria-label="Switch theme" onClick={switchTheme}>
+    <Button variant="ghost" size="icon-sm" aria-label="Switch theme" onClick={switchTheme}>
       <Sun className="hidden dark:block" />
       <Moon className="dark:hidden" />
     </Button>

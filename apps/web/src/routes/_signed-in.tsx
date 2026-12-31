@@ -1,10 +1,8 @@
-import { createFileRoute, Outlet, redirect, useRouter } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
 import { authClient } from "@/auth";
 import { PageFailed } from "@/components/page-failed";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { Button } from "@/components/ui/button";
+import { AppShell } from "@/components/shell/app-shell";
 
 // Every page in the _signed-in folder opens only for signed-in staff.
 export const Route = createFileRoute("/_signed-in")({
@@ -21,31 +19,11 @@ export const Route = createFileRoute("/_signed-in")({
 });
 
 function SignedInLayout() {
-  const router = useRouter();
-
-  async function signOut() {
-    const { error } = await authClient.signOut();
-
-    // Checks the session again, which opens the login page if they're signed out.
-    await router.invalidate();
-
-    if (error && router.state.location.pathname !== "/login") {
-      toast.error("Couldn't sign out. Try again before leaving this computer.");
-    }
-  }
+  const { user } = Route.useRouteContext();
 
   return (
-    <>
-      <header className="flex items-center justify-between border-b px-8 py-3">
-        <span className="font-semibold">Point of Sale</span>
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <Button variant="outline" onClick={signOut}>
-            Sign out
-          </Button>
-        </div>
-      </header>
+    <AppShell user={user}>
       <Outlet />
-    </>
+    </AppShell>
   );
 }
