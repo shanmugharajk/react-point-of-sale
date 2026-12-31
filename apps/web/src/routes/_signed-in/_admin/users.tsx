@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { AddEmployeeDialog } from "@/components/add-employee-dialog";
+import { EditUserDialog } from "@/components/edit-user-dialog";
 import { Page } from "@/components/page";
 import { ResetPasswordDialog } from "@/components/reset-password-dialog";
 import {
@@ -40,8 +41,11 @@ function Users() {
               <TableCell className="font-medium">{user.name}</TableCell>
               <TableCell className="text-muted-foreground">{user.email}</TableCell>
               <TableCell className="text-muted-foreground capitalize">{user.role}</TableCell>
-              <TableCell className="text-right">
-                {user.role === "employee" && <ResetPasswordDialog employee={user} />}
+              <TableCell>
+                <div className="flex justify-end gap-2">
+                  {user.role === "employee" && <ResetPasswordDialog employee={user} />}
+                  <EditUserDialog user={user} />
+                </div>
               </TableCell>
             </TableRow>
           ))}

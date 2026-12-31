@@ -3,7 +3,7 @@ import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { user } from "./accounts.ts";
 
 const modules = ["user"] as const;
-const actions = ["added", "passwordReset"] as const;
+const actions = ["added", "edited", "passwordReset"] as const;
 
 // The record that changed. A new record is saved in `new`. An edit saves the full record in both.
 // Never put a password in here.

@@ -25,7 +25,7 @@ export const Route = createFileRoute("/_signed-in/_admin/activity")({
 });
 
 const moduleLabels = { user: "User" };
-const actionLabels = { added: "Added", passwordReset: "Password reset" };
+const actionLabels = { added: "Added", edited: "Edited", passwordReset: "Password reset" };
 
 function Activity() {
   const { logs, hasNextPage } = Route.useLoaderData();
