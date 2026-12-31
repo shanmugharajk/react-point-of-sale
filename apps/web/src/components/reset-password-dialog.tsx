@@ -1,106 +1,62 @@
 import { resetPasswordSchema } from "@point-of-sale/schemas/users";
 import { revalidateLogic } from "@tanstack/react-form";
+import { useRouter } from "@tanstack/react-router";
 import { safe } from "@trpc/client";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { SubmitError } from "@/components/form/submit-error";
+import { failedSaveMessage } from "@/components/form/failed-save-message";
+import { FormDialog } from "@/components/form/form-dialog";
 import { useAppForm } from "@/components/form/use-app-form";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { FieldGroup } from "@/components/ui/field";
 import { trpc } from "@/trpc";
 
 type Employee = { id: string; name: string };
 
 export function ResetPasswordDialog({ employee }: { employee: Employee }) {
+  const router = useRouter();
+
   const [isOpen, setIsOpen] = useState(false);
 
-  return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger
-        render={
-          <Button variant="outline" size="sm" aria-label={`Reset password for ${employee.name}`} />
-        }
-      >
-        Reset password
-      </DialogTrigger>
-
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Reset password</DialogTitle>
-          <DialogDescription>
-            This signs {employee.name} out everywhere. Give them the new password to sign in with.
-          </DialogDescription>
-        </DialogHeader>
-
-        <ResetPasswordForm employee={employee} onReset={() => setIsOpen(false)} />
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function ResetPasswordForm({ employee, onReset }: { employee: Employee; onReset: () => void }) {
   const form = useAppForm({
     defaultValues: { employeeId: employee.id, newPassword: "" },
     // Checks the field on the first submit, then again as the person types.
     validationLogic: revalidateLogic(),
     validators: {
       onDynamic: resetPasswordSchema,
-      // Resets the password. A returned message shows on the form and keeps the dialog open.
+      // Saves, then closes the dialog. A returned message shows on the form instead.
       onSubmitAsync: async ({ value }) => {
         const [, error] = await safe(trpc.users.resetPassword.mutate(value));
 
-        if (error) return "Couldn't reset the password. Try again.";
+        // Checks the session again, which opens the login page.
+        if (error?.data?.code === "UNAUTHORIZED") return router.invalidate();
+        if (error) return failedSaveMessage(error);
+
+        setIsOpen(false);
+        toast.success(`Password reset for ${employee.name}`);
       },
-    },
-    onSubmit: () => {
-      toast.success(`Password reset for ${employee.name}`);
-      onReset();
     },
   });
 
   return (
-    <form
-      noValidate
-      className="grid gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void form.handleSubmit();
-      }}
+    <FormDialog
+      form={form}
+      open={isOpen}
+      onOpenChange={setIsOpen}
+      trigger={
+        <Button variant="outline" size="sm" aria-label={`Reset password for ${employee.name}`}>
+          Reset password
+        </Button>
+      }
+      title="Reset password"
+      description={`This signs ${employee.name} out everywhere. Give them the new password to sign in with.`}
+      submitLabel="Reset password"
     >
-      <FieldGroup>
-        <form.AppField name="newPassword">
-          {(field) => (
-            <field.TextField label="New password" type="password" autoComplete="new-password" />
-          )}
-        </form.AppField>
-
-        <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
-          {(serverError) => serverError && <SubmitError message={serverError} />}
-        </form.Subscribe>
-      </FieldGroup>
-
-      <DialogFooter className="mt-2">
-        <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
-
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => (
-            <Button type="submit" disabled={isSubmitting}>
-              Reset password
-            </Button>
-          )}
-        </form.Subscribe>
-      </DialogFooter>
-    </form>
+      <form.AppField name="newPassword">
+        {(field) => (
+          <field.TextField label="New password" type="password" autoComplete="new-password" />
+        )}
+      </form.AppField>
+    </FormDialog>
   );
 }

@@ -1,8 +1,7 @@
-import { roleSchema } from "@point-of-sale/schemas/users";
 import { createFileRoute } from "@tanstack/react-router";
 
-import { authClient } from "@/auth";
 import { AddEmployeeDialog } from "@/components/add-employee-dialog";
+import { Page } from "@/components/page";
 import { ResetPasswordDialog } from "@/components/reset-password-dialog";
 import {
   Table,
@@ -12,16 +11,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { trpc } from "@/trpc";
 
 export const Route = createFileRoute("/_signed-in/_admin/users")({
-  loader: async () => {
-    const { data, error } = await authClient.admin.listUsers({ query: { sortBy: "name" } });
-
-    if (error) throw new Error("Could not load users", { cause: error });
-
-    // Better Auth allows any text as a role, so check each is one of ours.
-    return data.users.map((user) => ({ ...user, role: roleSchema.parse(user.role) }));
-  },
+  loader: () => trpc.users.list.query(),
   component: Users,
 });
 
@@ -29,15 +22,7 @@ function Users() {
   const users = Route.useLoaderData();
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-8">
-      <div className="flex flex-col gap-4 pb-6 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Users</h1>
-          <p className="max-w-2xl text-sm text-muted-foreground">Everyone who can sign in.</p>
-        </div>
-        <AddEmployeeDialog />
-      </div>
-
+    <Page title="Users" description="Everyone who can sign in." action={<AddEmployeeDialog />}>
       <Table>
         <TableHeader>
           <TableRow>
@@ -62,6 +47,6 @@ function Users() {
           ))}
         </TableBody>
       </Table>
-    </main>
+    </Page>
   );
 }

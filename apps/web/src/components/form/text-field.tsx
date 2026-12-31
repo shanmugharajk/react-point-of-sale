@@ -8,6 +8,7 @@ import { useFieldContext } from "./form-context";
 type TextFieldProps = Pick<ComponentProps<"input">, "type" | "autoComplete"> & { label: string };
 
 // A labelled text box that shows its own error underneath.
+// It has no onBlur, because leaving the box would hide the form's submit error.
 export function TextField({ label, ...inputProps }: TextFieldProps) {
   const field = useFieldContext<string>();
   const { errors, isValid } = field.state.meta;
@@ -21,7 +22,6 @@ export function TextField({ label, ...inputProps }: TextFieldProps) {
         id={field.name}
         name={field.name}
         value={field.state.value}
-        onBlur={field.handleBlur}
         onChange={(event) => field.handleChange(event.target.value)}
         aria-invalid={!isValid}
         aria-describedby={isValid ? undefined : errorId}

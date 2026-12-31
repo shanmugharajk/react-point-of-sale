@@ -1,6 +1,8 @@
 services:
   app:
     build: .
+    # Passes on the stop signal. Without it, Node keeps running until Docker kills it.
+    init: true
     environment:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set it in .env}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3001}

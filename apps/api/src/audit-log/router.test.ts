@@ -1,24 +1,16 @@
+import { eq } from "drizzle-orm";
 import assert from "node:assert/strict";
-import { mkdtempDisposableSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { test } from "node:test";
 
-import { openDatabase } from "#db/database.ts";
+import { user } from "#db/schemas/accounts.ts";
 import { auditLog } from "#db/schemas/audit-log.ts";
-import { signInToApi } from "#test-helpers/sign-in-to-api.ts";
+import { testDatabase } from "#test-helpers/database.ts";
+import { owner, ravi } from "#test-helpers/people.ts";
+import { signInToApi } from "#test-helpers/sign-in.ts";
 import { addUser } from "#users/add-user.ts";
 
-const owner = {
-  name: "Owner",
-  email: "owner@shop.test",
-  password: "correct-password",
-  role: "admin",
-} as const;
-
-test("the audit log shows 50 entries a page, newest first", async () => {
-  using directory = mkdtempDisposableSync(join(tmpdir(), "pos-"));
-  const db = openDatabase(join(directory.path, "test.sqlite"));
+test("the audit log shows 50 entries a page, newest first", async (t) => {
+  const db = testDatabase(t);
 
   // Adding the owner writes entry 1.
   await addUser(db, owner, null);
@@ -65,6 +57,16 @@ test("the audit log shows 50 entries a page, newest first", async () => {
 
   await assert.rejects(ownerApi.auditLog.list({ page: 0 }), { code: "BAD_REQUEST" });
   await assert.rejects(ownerApi.auditLog.list({ page: 1.5 }), { code: "BAD_REQUEST" });
+});
 
-  db.$client.close();
+test("renaming someone doesn't change their old entries", async (t) => {
+  const db = testDatabase(t);
+
+  await addUser(db, owner, null);
+  const ownerApi = await signInToApi(db, owner);
+  await ownerApi.users.addEmployee(ravi);
+  db.update(user).set({ name: "Mani" }).where(eq(user.email, owner.email)).run();
+
+  const { logs } = await ownerApi.auditLog.list({ page: 1 });
+  assert.equal(logs[0]?.userName, "Owner");
 });

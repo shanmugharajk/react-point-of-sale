@@ -1,32 +1,18 @@
 import { eq } from "drizzle-orm";
 import assert from "node:assert/strict";
-import { mkdtempDisposableSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { test } from "node:test";
 
-import { openDatabase } from "#db/database.ts";
 import type { Database } from "#db/database.ts";
 import { account, session, user } from "#db/schemas/accounts.ts";
 import { auditLog } from "#db/schemas/audit-log.ts";
-import { signInToApi } from "#test-helpers/sign-in-to-api.ts";
+import { testDatabase } from "#test-helpers/database.ts";
+import { meena, owner, ravi } from "#test-helpers/people.ts";
+import { signInToApi } from "#test-helpers/sign-in.ts";
 import { appRouter } from "#trpc/router.ts";
 
 import { addUser } from "./add-user.ts";
 import { resetPassword } from "./reset-password.ts";
 
-const owner = {
-  name: "Owner",
-  email: "owner@shop.test",
-  password: "correct-password",
-  role: "admin",
-} as const;
-const ravi = {
-  name: "Ravi",
-  email: "ravi@shop.test",
-  password: "ravi-password",
-  role: "employee",
-} as const;
 const newPassword = "ravi-new-password";
 
 function findUserId(db: Database, email: string) {
@@ -45,40 +31,41 @@ function readResetState(db: Database) {
   };
 }
 
-test("admin resets an employee's password, which signs the employee out and is logged", async () => {
-  using directory = mkdtempDisposableSync(join(tmpdir(), "pos-"));
-  const db = openDatabase(join(directory.path, "test.sqlite"));
+test("admin resets an employee's password, which signs the employee out and is logged", async (t) => {
+  const db = testDatabase(t);
 
   await addUser(db, owner, null);
   await addUser(db, ravi, null);
+  await addUser(db, meena, null);
   const ownerId = findUserId(db, owner.email);
   const raviId = findUserId(db, ravi.email);
+  const meenaId = findUserId(db, meena.email);
   const ownerApi = await signInToApi(db, owner);
   await signInToApi(db, ravi);
+  await signInToApi(db, meena);
 
   await ownerApi.users.resetPassword({ employeeId: raviId, newPassword });
 
-  const signedInUserIds = db.select({ userId: session.userId }).from(session).all();
-  assert.deepEqual(signedInUserIds, [{ userId: ownerId }]);
+  // Only Ravi is signed out.
+  const sessions = db.select().from(session).all();
+  assert.deepEqual(new Set(sessions.map(({ userId }) => userId)), new Set([ownerId, meenaId]));
 
   await assert.rejects(signInToApi(db, ravi), /Invalid email or password/);
   await signInToApi(db, { ...ravi, password: newPassword });
 
-  // Only the employee's password changed.
+  // Only Ravi's password changed.
   await signInToApi(db, owner);
+  await signInToApi(db, meena);
 
   const { logs } = await ownerApi.auditLog.list({ page: 1 });
   const [passwordReset] = logs;
   assert.equal(passwordReset?.userName, "Owner");
   assert.equal(passwordReset?.action, "passwordReset");
   assert.deepEqual(passwordReset?.details, { id: raviId, name: "Ravi" });
-
-  db.$client.close();
 });
 
-test("when the audit log cannot be written, the password and sessions stay", async () => {
-  using directory = mkdtempDisposableSync(join(tmpdir(), "pos-"));
-  const db = openDatabase(join(directory.path, "test.sqlite"));
+test("when the audit log cannot be written, the password and sessions stay", async (t) => {
+  const db = testDatabase(t);
 
   await addUser(db, ravi, null);
   await signInToApi(db, ravi);
@@ -86,16 +73,14 @@ test("when the audit log cannot be written, the password and sessions stay", asy
   assert.equal(stateBefore.sessions.length, 1);
 
   const employeeId = findUserId(db, ravi.email);
-  await assert.rejects(resetPassword(db, { employeeId, newPassword }, "nobody-has-this-id"));
+  const nobody = { id: "nobody-has-this-id", name: "Nobody" };
+  await assert.rejects(resetPassword(db, { employeeId, newPassword }, nobody));
 
   assert.deepEqual(readResetState(db), stateBefore);
-
-  db.$client.close();
 });
 
-test("a refused password reset changes nothing", async () => {
-  using directory = mkdtempDisposableSync(join(tmpdir(), "pos-"));
-  const db = openDatabase(join(directory.path, "test.sqlite"));
+test("a refused password reset changes nothing", async (t) => {
+  const db = testDatabase(t);
 
   await addUser(db, owner, null);
   await addUser(db, ravi, null);
@@ -120,6 +105,4 @@ test("a refused password reset changes nothing", async () => {
   });
 
   assert.deepEqual(readResetState(db), stateBefore);
-
-  db.$client.close();
 });

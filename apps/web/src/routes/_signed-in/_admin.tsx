@@ -1,12 +1,14 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 
 import { AdminOnly } from "@/components/admin-only";
+import { PageFailed } from "@/components/page-failed";
 
-// Every page in the _admin folder shows only to admin. The API refuses employees too.
-export const Route = createFileRoute("/_signed-in/_admin")({ component: AdminPages });
+class AdminOnlyError extends Error {}
 
-function AdminPages() {
-  const { user } = Route.useRouteContext();
-
-  return user.role === "admin" ? <Outlet /> : <AdminOnly />;
-}
+// Every page in the _admin folder opens only for admin. The API refuses employees too.
+export const Route = createFileRoute("/_signed-in/_admin")({
+  beforeLoad: ({ context }) => {
+    if (context.user.role !== "admin") throw new AdminOnlyError();
+  },
+  errorComponent: ({ error }) => (error instanceof AdminOnlyError ? <AdminOnly /> : <PageFailed />),
+});

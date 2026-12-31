@@ -4,7 +4,8 @@ import { cn } from "cn";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 import { AuditDetailsDialog } from "@/components/audit-details-dialog";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Page } from "@/components/page";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -31,18 +32,14 @@ function Activity() {
   const { page } = Route.useSearch();
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-8">
-      <div className="min-w-0 space-y-1 pb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Activity</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">Who changed what, newest first.</p>
-      </div>
-
+    <Page title="Activity" description="Who changed what, newest first.">
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead>Performed by</TableHead>
             <TableHead>Module</TableHead>
             <TableHead>Action</TableHead>
+            <TableHead>Record</TableHead>
             <TableHead>Time</TableHead>
             <TableHead>
               <span className="sr-only">Details</span>
@@ -61,6 +58,9 @@ function Activity() {
                 <TableCell className="font-medium">{userName}</TableCell>
                 <TableCell>{moduleLabel}</TableCell>
                 <TableCell>{actionLabel}</TableCell>
+                <TableCell className="whitespace-normal wrap-anywhere">
+                  {log.details.name}
+                </TableCell>
                 <TableCell className="text-muted-foreground">{time}</TableCell>
                 <TableCell className="text-right">
                   <AuditDetailsDialog
@@ -76,23 +76,14 @@ function Activity() {
       </Table>
 
       {(page > 1 || hasNextPage) && <PageLinks page={page} hasNextPage={hasNextPage} />}
-    </main>
+    </Page>
   );
 }
 
 function PageLinks({ page, hasNextPage }: { page: number; hasNextPage: boolean }) {
-  const linkStyle = cn(buttonVariants({ variant: "outline", size: "sm" }));
-  const previous = (
-    <>
-      <ChevronLeftIcon />
-      Previous
-    </>
-  );
-  const next = (
-    <>
-      Next
-      <ChevronRightIcon />
-    </>
+  const linkStyle = cn(
+    buttonVariants({ variant: "outline", size: "sm" }),
+    "aria-disabled:pointer-events-none aria-disabled:opacity-50",
   );
 
   return (
@@ -100,25 +91,25 @@ function PageLinks({ page, hasNextPage }: { page: number; hasNextPage: boolean }
       <span className="text-sm text-muted-foreground">Page {page}</span>
 
       <div className="flex gap-2">
-        {page > 1 ? (
-          <Link from={Route.fullPath} search={{ page: page - 1 }} className={linkStyle}>
-            {previous}
-          </Link>
-        ) : (
-          <Button variant="outline" size="sm" disabled>
-            {previous}
-          </Button>
-        )}
+        <Link
+          from={Route.fullPath}
+          search={{ page: Math.max(page - 1, 1) }}
+          disabled={page === 1}
+          className={linkStyle}
+        >
+          <ChevronLeftIcon />
+          Previous
+        </Link>
 
-        {hasNextPage ? (
-          <Link from={Route.fullPath} search={{ page: page + 1 }} className={linkStyle}>
-            {next}
-          </Link>
-        ) : (
-          <Button variant="outline" size="sm" disabled>
-            {next}
-          </Button>
-        )}
+        <Link
+          from={Route.fullPath}
+          search={{ page: page + 1 }}
+          disabled={!hasNextPage}
+          className={linkStyle}
+        >
+          Next
+          <ChevronRightIcon />
+        </Link>
       </div>
     </nav>
   );

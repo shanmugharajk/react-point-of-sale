@@ -1,22 +1,14 @@
-import { roleSchema } from "@point-of-sale/schemas/users";
 import { initTRPC, TRPCError } from "@trpc/server";
 
-import type { createAuth } from "#auth/better-auth.ts";
+import type { Auth } from "#auth/better-auth.ts";
 import type { Database } from "#db/database.ts";
 import { isDevelopment } from "#env.ts";
 
 // Reads who is signed in, once per request.
-export async function createContext(
-  db: Database,
-  auth: ReturnType<typeof createAuth>,
-  headers: Headers,
-) {
+export async function createContext(db: Database, auth: Auth, headers: Headers) {
   const session = await auth.api.getSession({ headers });
 
-  if (!session) return { db, user: null };
-
-  // Better Auth allows any text as a role, so check it's one of ours.
-  return { db, user: { ...session.user, role: roleSchema.parse(session.user.role) } };
+  return { db, user: session?.user ?? null };
 }
 
 // Error responses include the server's stack trace in development only.

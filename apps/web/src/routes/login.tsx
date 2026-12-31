@@ -1,15 +1,13 @@
+import { loginSchema } from "@point-of-sale/schemas/users";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Store } from "lucide-react";
-import { z } from "zod";
 
 import { authClient } from "@/auth";
-import { SubmitError } from "@/components/form/submit-error";
+import { Form } from "@/components/form/form";
 import { useAppForm } from "@/components/form/use-app-form";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { FieldGroup } from "@/components/ui/field";
 
 export const Route = createFileRoute("/login")({
   beforeLoad: async () => {
@@ -20,19 +18,14 @@ export const Route = createFileRoute("/login")({
   component: Login,
 });
 
-const loginSchema = z.object({
-  email: z.email({
-    error: ({ input }) =>
-      input === "" ? "Enter your email." : "Enter a full email, like name@shop.com.",
-  }),
-  password: z.string().min(1, "Enter your password."),
-});
-
 function signInErrorMessage(status: number) {
   if (status === 401) return "Wrong email or password.";
   if (status === 429) return "Too many tries. Wait 10 seconds, then try again.";
 
-  return "Can't reach the server. Try again.";
+  // 0 means no connection. 502 and up come from a proxy when the server is down.
+  if (status === 0 || status >= 502) return "Can't reach the server. Try again.";
+
+  return "Couldn't sign in. Try again.";
 }
 
 function Login() {
@@ -44,14 +37,15 @@ function Login() {
     validationLogic: revalidateLogic(),
     validators: {
       onDynamic: loginSchema,
-      // Signs in. A returned message shows on the form and keeps the person on this page.
+      // Signs in, then opens the home page. A returned message shows on the form instead.
       onSubmitAsync: async ({ value }) => {
         const { error } = await authClient.signIn.email(value);
 
         if (error) return signInErrorMessage(error.status);
+
+        await navigate({ to: "/" });
       },
     },
-    onSubmit: () => navigate({ to: "/" }),
   });
 
   return (
@@ -68,42 +62,20 @@ function Login() {
           <h1 className="text-xl font-semibold tracking-tight">Point of Sale</h1>
         </CardHeader>
 
-        <CardContent>
-          <form
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault();
-              void form.handleSubmit();
-            }}
-          >
-            <FieldGroup className="**:data-[slot=input]:h-9">
-              <form.AppField name="email">
-                {(field) => <field.TextField label="Email" type="email" autoComplete="username" />}
-              </form.AppField>
+        <CardContent className="**:data-[slot=input]:h-9">
+          <Form form={form}>
+            <form.AppField name="email">
+              {(field) => <field.TextField label="Email" type="email" autoComplete="username" />}
+            </form.AppField>
 
-              <form.AppField name="password">
-                {(field) => (
-                  <field.TextField
-                    label="Password"
-                    type="password"
-                    autoComplete="current-password"
-                  />
-                )}
-              </form.AppField>
+            <form.AppField name="password">
+              {(field) => (
+                <field.TextField label="Password" type="password" autoComplete="current-password" />
+              )}
+            </form.AppField>
 
-              <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
-                {(serverError) => serverError && <SubmitError message={serverError} />}
-              </form.Subscribe>
-
-              <form.Subscribe selector={(state) => state.isSubmitting}>
-                {(isSubmitting) => (
-                  <Button type="submit" size="lg" disabled={isSubmitting} className="mt-2">
-                    Sign in
-                  </Button>
-                )}
-              </form.Subscribe>
-            </FieldGroup>
-          </form>
+            <form.FormFooter submitLabel="Sign in" />
+          </Form>
         </CardContent>
       </Card>
     </main>

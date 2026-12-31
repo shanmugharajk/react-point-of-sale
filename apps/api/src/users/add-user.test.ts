@@ -1,38 +1,27 @@
 import { eq } from "drizzle-orm";
 import assert from "node:assert/strict";
-import { mkdtempDisposableSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { test } from "node:test";
 
-import { openDatabase } from "#db/database.ts";
 import { account, user } from "#db/schemas/accounts.ts";
 import { auditLog } from "#db/schemas/audit-log.ts";
-import { signInToApi } from "#test-helpers/sign-in-to-api.ts";
+import { testDatabase } from "#test-helpers/database.ts";
+import { meena, owner, ravi } from "#test-helpers/people.ts";
+import { signInToApi } from "#test-helpers/sign-in.ts";
 import { appRouter } from "#trpc/router.ts";
 
 import { addUser } from "./add-user.ts";
 
-const owner = {
-  name: "Owner",
-  email: "owner@shop.test",
-  password: "correct-password",
-  role: "admin",
-} as const;
-const ravi = { name: "Ravi", email: "ravi@shop.test", password: "ravi-password" };
-const meena = { name: "Meena", email: "meena@shop.test", password: "meena-password" };
-
-test("admin adds an employee, who can sign in, and the audit log shows it", async () => {
-  using directory = mkdtempDisposableSync(join(tmpdir(), "pos-"));
-  const db = openDatabase(join(directory.path, "test.sqlite"));
+test("admin adds an employee, who can sign in, and the audit log shows it", async (t) => {
+  const db = testDatabase(t);
 
   await addUser(db, owner, null);
   const ownerApi = await signInToApi(db, owner);
   await ownerApi.users.addEmployee({ ...ravi, name: "  Ravi  ", email: "Ravi@Shop.test" });
 
   const savedRavi = db.select().from(user).where(eq(user.email, ravi.email)).get();
-  assert.equal(savedRavi?.name, "Ravi");
-  assert.equal(savedRavi?.role, "employee");
+  assert.ok(savedRavi);
+  assert.equal(savedRavi.name, "Ravi");
+  assert.equal(savedRavi.role, "employee");
   await signInToApi(db, ravi);
 
   const { logs } = await ownerApi.auditLog.list({ page: 1 });
@@ -40,46 +29,40 @@ test("admin adds an employee, who can sign in, and the audit log shows it", asyn
   assert.equal(raviAdded?.userName, "Owner");
   assert.equal(raviAdded?.module, "user");
   assert.equal(raviAdded?.action, "added");
-  assert.equal(raviAdded?.details.name, "Ravi");
-  assert.equal(raviAdded?.details.new?.email, ravi.email);
-  assert.equal(raviAdded?.details.new?.role, "employee");
+  // The log holds JSON, so its dates are text.
+  assert.deepEqual(raviAdded?.details, {
+    id: savedRavi.id,
+    name: "Ravi",
+    new: JSON.parse(JSON.stringify(savedRavi)),
+  });
   assert.ok(!JSON.stringify(logs).includes("password"));
   assert.equal(ownerAdded?.userName, null);
-
-  db.$client.close();
 });
 
-test("when the audit log cannot be written, nobody is added", async () => {
-  using directory = mkdtempDisposableSync(join(tmpdir(), "pos-"));
-  const db = openDatabase(join(directory.path, "test.sqlite"));
+test("when the audit log cannot be written, nobody is added", async (t) => {
+  const db = testDatabase(t);
 
-  await assert.rejects(addUser(db, owner, "nobody-has-this-id"));
+  await assert.rejects(addUser(db, owner, { id: "nobody-has-this-id", name: "Nobody" }));
 
   assert.equal(db.select().from(user).all().length, 0);
   assert.equal(db.select().from(account).all().length, 0);
-
-  db.$client.close();
 });
 
-test("audit log entries cannot be changed or deleted", async () => {
-  using directory = mkdtempDisposableSync(join(tmpdir(), "pos-"));
-  const db = openDatabase(join(directory.path, "test.sqlite"));
+test("audit log entries cannot be changed or deleted", async (t) => {
+  const db = testDatabase(t);
 
   await addUser(db, owner, null);
 
   assert.throws(() => db.$client.exec("UPDATE audit_log SET details = '{}'"), /cannot be changed/);
   assert.throws(() => db.$client.exec("DELETE FROM audit_log"), /cannot be deleted/);
   assert.equal(db.select().from(auditLog).all().length, 1);
-
-  db.$client.close();
 });
 
-test("only admin can add an employee or read the audit log", async () => {
-  using directory = mkdtempDisposableSync(join(tmpdir(), "pos-"));
-  const db = openDatabase(join(directory.path, "test.sqlite"));
+test("only admin can add an employee or read the audit log", async (t) => {
+  const db = testDatabase(t);
 
   await addUser(db, owner, null);
-  await addUser(db, { ...ravi, role: "employee" }, null);
+  await addUser(db, ravi, null);
   const raviApi = await signInToApi(db, ravi);
   const signedOutApi = appRouter.createCaller({ db, user: null });
 
@@ -88,24 +71,36 @@ test("only admin can add an employee or read the audit log", async () => {
   await assert.rejects(signedOutApi.users.addEmployee(meena), { code: "UNAUTHORIZED" });
   await assert.rejects(signedOutApi.auditLog.list({ page: 1 }), { code: "UNAUTHORIZED" });
   assert.equal(db.select().from(user).all().length, 2);
-
-  db.$client.close();
 });
 
-test("a blank name, short password or used email adds nobody", async () => {
-  using directory = mkdtempDisposableSync(join(tmpdir(), "pos-"));
-  const db = openDatabase(join(directory.path, "test.sqlite"));
+test("a blank name, wrong email, wrong password length or used email adds nobody", async (t) => {
+  const db = testDatabase(t);
 
   await addUser(db, owner, null);
   const ownerApi = await signInToApi(db, owner);
 
   await assert.rejects(ownerApi.users.addEmployee({ ...ravi, name: "   " }), /Enter a name/);
+  await assert.rejects(ownerApi.users.addEmployee({ ...ravi, email: "ravi" }), /full email/);
   await assert.rejects(ownerApi.users.addEmployee({ ...ravi, password: "short" }), /at least 8/);
+  await assert.rejects(
+    ownerApi.users.addEmployee({ ...ravi, password: "x".repeat(129) }),
+    /at most 128/,
+  );
   await assert.rejects(ownerApi.users.addEmployee({ ...ravi, email: "OWNER@shop.test" }), {
     code: "CONFLICT",
+    message: "Someone already uses this email.",
   });
   assert.equal(db.select().from(user).all().length, 1);
   assert.equal(db.select().from(auditLog).all().length, 1);
+});
 
-  db.$client.close();
+test("someone with the longest allowed password can sign in", async (t) => {
+  const db = testDatabase(t);
+  const longPassword = "x".repeat(128);
+
+  await addUser(db, owner, null);
+  const ownerApi = await signInToApi(db, owner);
+  await ownerApi.users.addEmployee({ ...ravi, password: longPassword });
+
+  await signInToApi(db, { ...ravi, password: longPassword });
 });

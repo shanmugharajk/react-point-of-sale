@@ -1,9 +1,6 @@
-import { minPasswordLength } from "@point-of-sale/schemas/users";
-import type { Role } from "@point-of-sale/schemas/users";
+import { maxPasswordLength, minPasswordLength, roles } from "@point-of-sale/schemas/users";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { admin } from "better-auth/plugins";
-import { adminAc, userAc } from "better-auth/plugins/admin/access";
 
 import type { Database } from "#db/database.ts";
 import * as schema from "#db/schemas/accounts.ts";
@@ -16,25 +13,18 @@ export function createAuth(db: Database) {
     database: drizzleAdapter(db, { provider: "sqlite", schema }),
 
     // These change people without writing to the audit log. Use the functions in users/ instead.
-    disabledPaths: [
-      "/admin/create-user",
-      "/admin/update-user",
-      "/admin/set-role",
-      "/admin/ban-user",
-      "/admin/unban-user",
-      "/admin/remove-user",
-      "/admin/impersonate-user",
-      "/admin/set-user-password",
-      "/update-user",
-      "/change-password",
-    ],
+    disabledPaths: ["/update-user", "/change-password"],
 
-    emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength },
-    plugins: [
-      admin({
-        defaultRole: "employee" satisfies Role,
-        roles: { admin: adminAc, employee: userAc },
-      }),
-    ],
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+      minPasswordLength,
+      maxPasswordLength,
+    },
+
+    // Adds the role to the session. Requests can't set it.
+    user: { additionalFields: { role: { type: [...roles], required: true, input: false } } },
   });
 }
+
+export type Auth = ReturnType<typeof createAuth>;

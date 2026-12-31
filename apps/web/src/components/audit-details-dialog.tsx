@@ -1,3 +1,5 @@
+import type { AuditDetails } from "@point-of-sale/api/types";
+import { deepEqual } from "@tanstack/react-router";
 import { cn } from "cn";
 
 import { Button } from "@/components/ui/button";
@@ -9,10 +11,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { formatShopTimeWithSeconds, isIsoDateTime } from "@/utils/date";
 
 type SavedRecord = Record<string, unknown>;
-type Details = { id: string; name: string; old?: SavedRecord; new?: SavedRecord };
-type AuditDetailsDialogProps = { title: string; description: string; details: Details };
+type AuditDetailsDialogProps = { title: string; description: string; details: AuditDetails };
 
 export function AuditDetailsDialog({ title, description, details }: AuditDetailsDialogProps) {
   const { id, name, old: oldRecord, new: newRecord } = details;
@@ -46,7 +48,7 @@ export function AuditDetailsDialog({ title, description, details }: AuditDetails
 function RecordFields({ record }: { record: SavedRecord }) {
   return Object.keys(record).map((field) => (
     <div key={field} className="px-3 py-1 wrap-anywhere">
-      {formatField(record, field)}
+      {field}: {formatValue(record[field])}
     </div>
   ));
 }
@@ -59,6 +61,9 @@ function RecordChanges({
   oldRecord: SavedRecord;
   newRecord: SavedRecord;
 }) {
+  if (deepEqual(oldRecord, newRecord)) return <p className="px-3 py-2">No changes.</p>;
+
+  // Fields from both, so one that was added or removed still shows.
   const fields = Object.keys({ ...oldRecord, ...newRecord });
 
   return (
@@ -67,21 +72,27 @@ function RecordChanges({
       <div className="border-b px-3 py-2 font-medium">New</div>
 
       {fields.map((field) => {
-        const oldField = formatField(oldRecord, field);
-        const newField = formatField(newRecord, field);
-        const isChanged = oldField !== newField;
+        const isChanged = !deepEqual(oldRecord[field], newRecord[field]);
 
         return (
           <div key={field} className="col-span-2 grid grid-cols-subgrid">
             <div
               className={cn("border-r px-3 py-1 wrap-anywhere", isChanged && "bg-destructive/15")}
             >
-              {isChanged && "- "}
-              {oldField}
+              {field in oldRecord && (
+                <>
+                  {isChanged && "- "}
+                  {field}: {formatValue(oldRecord[field])}
+                </>
+              )}
             </div>
             <div className={cn("px-3 py-1 wrap-anywhere", isChanged && "bg-success/15")}>
-              {isChanged && "+ "}
-              {newField}
+              {field in newRecord && (
+                <>
+                  {isChanged && "+ "}
+                  {field}: {formatValue(newRecord[field])}
+                </>
+              )}
             </div>
           </div>
         );
@@ -90,6 +101,7 @@ function RecordChanges({
   );
 }
 
-function formatField(record: SavedRecord, field: string) {
-  return field in record ? `${field}: ${JSON.stringify(record[field])}` : "";
+// Times show in shop time, like the rest of the app. Everything else shows as saved.
+function formatValue(value: unknown) {
+  return isIsoDateTime(value) ? formatShopTimeWithSeconds(value) : JSON.stringify(value);
 }

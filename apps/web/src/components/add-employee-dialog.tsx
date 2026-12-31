@@ -5,43 +5,15 @@ import { safe } from "@trpc/client";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { SubmitError } from "@/components/form/submit-error";
+import { failedSaveMessage } from "@/components/form/failed-save-message";
+import { FormDialog } from "@/components/form/form-dialog";
 import { useAppForm } from "@/components/form/use-app-form";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { FieldGroup } from "@/components/ui/field";
 import { trpc } from "@/trpc";
 
 export function AddEmployeeDialog() {
-  const [isOpen, setIsOpen] = useState(false);
-
-  return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger render={<Button />}>Add employee</DialogTrigger>
-
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Add employee</DialogTitle>
-          <DialogDescription>Give them the email and password to sign in with.</DialogDescription>
-        </DialogHeader>
-
-        <AddEmployeeForm onAdded={() => setIsOpen(false)} />
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function AddEmployeeForm({ onAdded }: { onAdded: () => void }) {
   const router = useRouter();
+  const [isOpen, setIsOpen] = useState(false);
 
   const form = useAppForm({
     defaultValues: { name: "", email: "", password: "" },
@@ -49,64 +21,49 @@ function AddEmployeeForm({ onAdded }: { onAdded: () => void }) {
     validationLogic: revalidateLogic(),
     validators: {
       onDynamic: newUserSchema,
-      // Adds the employee. A returned message shows on the form and keeps the dialog open.
+      // Saves, then closes the dialog. A returned message shows on the form instead.
       onSubmitAsync: async ({ value }) => {
         const [, error] = await safe(trpc.users.addEmployee.mutate(value));
 
-        if (error?.data?.code === "CONFLICT") return error.message;
-        if (error) return "Couldn't add the employee. Try again.";
+        // Checks the session again, which opens the login page.
+        if (error?.data?.code === "UNAUTHORIZED") return router.invalidate();
+        if (error) return failedSaveMessage(error);
+
+        setIsOpen(false);
+        toast.success("Employee added");
+
+        // Loads the user list again, so the new employee shows in it.
+        void router.invalidate();
       },
-    },
-    onSubmit: async () => {
-      // Loads the user list again, so the new employee shows in it.
-      await router.invalidate();
-      toast.success("Employee added");
-      onAdded();
     },
   });
 
   return (
-    <form
-      noValidate
-      className="grid gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void form.handleSubmit();
-      }}
+    <FormDialog
+      form={form}
+      open={isOpen}
+      onOpenChange={setIsOpen}
+      trigger={<Button>Add employee</Button>}
+      title="Add employee"
+      description="Give them the email and password to sign in with."
+      submitLabel="Add employee"
+      className="sm:max-w-xl"
     >
-      <FieldGroup>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <form.AppField name="name">
-            {(field) => <field.TextField label="Name" autoComplete="off" />}
-          </form.AppField>
-
-          <form.AppField name="email">
-            {(field) => <field.TextField label="Email" type="email" autoComplete="off" />}
-          </form.AppField>
-        </div>
-
-        <form.AppField name="password">
-          {(field) => (
-            <field.TextField label="Password" type="password" autoComplete="new-password" />
-          )}
+      <div className="grid gap-5 sm:grid-cols-2">
+        <form.AppField name="name">
+          {(field) => <field.TextField label="Name" autoComplete="off" />}
         </form.AppField>
 
-        <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
-          {(serverError) => serverError && <SubmitError message={serverError} />}
-        </form.Subscribe>
-      </FieldGroup>
+        <form.AppField name="email">
+          {(field) => <field.TextField label="Email" type="email" autoComplete="off" />}
+        </form.AppField>
+      </div>
 
-      <DialogFooter className="mt-2">
-        <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
-
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => (
-            <Button type="submit" disabled={isSubmitting}>
-              Add employee
-            </Button>
-          )}
-        </form.Subscribe>
-      </DialogFooter>
-    </form>
+      <form.AppField name="password">
+        {(field) => (
+          <field.TextField label="Password" type="password" autoComplete="new-password" />
+        )}
+      </form.AppField>
+    </FormDialog>
   );
 }
